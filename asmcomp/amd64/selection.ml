@@ -21,6 +21,11 @@ open Proc
 open Cmm
 open Mach
 
+let is_immediate n = n <= 0x7FFF_FFFF && n >= -0x8000_0000
+
+let is_immediate_natint n = n <= 0x7FFF_FFFFn && n >= -0x8000_0000n
+
+
 (* Auxiliary for recognizing addressing modes *)
 
 type addressing_expr =
@@ -29,6 +34,153 @@ type addressing_expr =
   | Aadd of expression * expression
   | Ascale of expression * int
   | Ascaledadd of expression * expression * int
+
+type addressing_slots =
+  { scaled : expression option
+  ; scale : [`S1 | `S2 | `S4 | `S8] option
+  ; offset : [`Odd_scaled | `Separate of expression] option
+  }
+
+let default_addressing_slots =
+  { scaled = None; scale = None; offset = None }
+
+type addressing_mode =
+  { displacement : int
+  ; slots : [`Symbol of string | `Slot of addressing_slots ] option
+  }
+
+let complexity { displacement; slots } =
+  let from_displacement = if displacement = 0 then 0 else 1 in
+  let from_slots =
+    match slots with
+    | None -> 0
+    | Some (`Symbol _) -> 1
+    | Some (`Slot { scaled; scale; offset }) ->
+        let scaled = match scaled with None -> 0 | Some _ -> 1 in
+        let scale = match scale with None -> 0 | Some `S1 -> 0 | Some _ -> 1 in
+        let offset = match offset with None -> 0 | Some _ -> 1 in
+        scaled + scale + offset
+  in
+  from_displacement + from_slots
+
+let scale_disp ~scale b =
+  match scale with
+  | None -> b
+  | Some `S1 -> b
+  | Some `S2 -> 2*b
+  | Some `S4 -> 4*b
+  | Some `S8 -> 8*b
+
+let valid_displacement_sum ~scale a b =
+  let b = scale_disp ~scale b in
+  (Misc.no_overflow_add a b)
+  && (is_immediate (a + b))
+
+let mult_to_scale = function
+  | 1 -> `S1
+  | 2 -> `S2
+  | 4 -> `S4
+  | 8 -> `S8
+  | _ -> assert false
+
+let shift_to_scale = function
+  | 0 -> `S1
+  | 1 -> `S2
+  | 2 -> `S4
+  | 3 -> `S8
+  | _ -> assert false
+
+let merge_scale ~shift scale =
+  match shift_to_scale shift, scale with
+  | `S1, _ -> Some scale
+  | s, `S1 -> Some s
+  | `S2, `S4
+  | `S4, `S2 -> Some `S8
+  | _ -> None
+
+let merge_mult ~mult scale =
+  merge_scale ~shift:(mult_to_scale mult |> shift_to_scale) scale
+
+let choose_candidate c1 c2 =
+  if complexity c1 < complexity c2 then c1 else c2
+
+let rec select_addr current exp =
+  match exp, current with
+  | Cconst_symbol (s, _), { slots = None; _ } when not !Clflags.dlcode ->
+      { current with slots = Some (`Symbol s) }
+  | (Cop((Caddi | Caddv | Cadda), [arg; Cconst_int (m, _)], _)
+    | Cop((Caddi | Caddv | Cadda), [Cconst_int (m, _); arg], _))
+  , { displacement; scale } when valid_displacement_sum ~scale displacement m ->
+      select_addr
+        { current with displacement = displacement + scale_disp ~scale m }
+        arg
+  | Cop(Csubi, [arg; Cconst_int (m, _)], _), { displacement; _ }
+    when valid_displacement_sum displacement (-m) ->
+      select_addr
+        { current with displacement = displacement + scale_disp ~scale (-m) }
+        arg
+  | Cop(Clsl, [arg; Cconst_int((1|2|3 as shift), _)], _)
+  , { slots = None; _ } ->
+      select_addr
+        { current with
+          slots = Some (`Slot { default_addressing_slot
+                                with scale = Some (shift_to_scale shift) }) }
+  | Cop(Clsl, [arg; Cconst_int((1|2|3 as shift), _)], _)
+  , { slots = Some (`Slot { scale; _ }); _ }
+    when Option.is_some (merge_scale ~shift scale) ->
+      select_addr
+        { current with
+          slots = Some (`Slot { default_addressing_slot
+                                with scale = merge_scale ~shift scale }) }
+  | (Cop(Cmuli, [arg; Cconst_int((2|4|8 as mult), _)], _)
+    | Cop(Cmuli, [Cconst_int((2|4|8 as mult), _); arg], _))
+  , { slots = None; _ } ->
+      select_addr
+        { current with
+          slots = Some (`Slot { default_addressing_slot
+                                with scale = Some (mult_to_scale mult) }) }
+  | (Cop(Cmuli, [arg; Cconst_int((2|4|8 as mult), _)], _)
+    | Cop(Cmuli, [Cconst_int((2|4|8 as mult), _); arg], _))
+  , { slots = Some (`Slot { scale; _ }); _ }
+    when Option.is_some (merge_mult ~mult scale) ->
+      select_addr
+        { current with
+          slots = Some (`Slot { default_addressing_slot
+                                with scale = merge_mult ~mult scale }) }
+  | (Cop(Cmuli, [arg; Cconst_int((3|5|9 as mult), _)], _)
+    | Cop(Cmuli, [Cconst_int((3|5|9 as mult), _); arg], _))
+  , { slots = None; _ } ->
+      select_addr
+        { current with
+          slots = Some (`Slot { offset = Some (`Odd_scaled)
+                              ; scale = Some (mult_to_scale (mult-1))
+                              ; scaled = None
+                              })
+        }
+  | Cop((Caddi | Caddv | Cadda), [arg1; arg2], _),
+    { slots = None; _ } ->
+      let candidate1 =
+        select_addr
+          { current with slots = Some (`Slot
+                                         { default_addressing_slot
+                                           with offset = Some (`Separate arg2) }) }
+          arg1
+      in
+      let candidate2 =
+        select_addr
+          { current with slots = Some (`Slot
+                                         { default_addressing_slot
+                                           with offset = Some (`Separate arg1) }) }
+          arg2
+      in
+      choose_candidate candidate1 candidate2
+  | other, { slots = None; _ } ->
+      { current with
+        slots = Some (`Slot { scale = Some `S1; offset = None; scaled = Some other }) }
+  | other, { slots = Some (`Slot ({ scaled = None; _ } as slot)); _ } ->
+      { current with slots = Some (`Slot { slot with scaled = Some other }) }
+  | _ -> assert false
+
 
 let rec select_addr exp =
   (* Returns addressing, displacement *)
@@ -146,10 +298,6 @@ let pseudoregs_for_operation op arg res =
 let inline_ops =
   [ "sqrt"; "caml_bswap16_direct"; "caml_int32_direct_bswap";
     "caml_int64_direct_bswap"; "caml_nativeint_direct_bswap" ]
-
-let is_immediate n = n <= 0x7FFF_FFFF && n >= -0x8000_0000
-
-let is_immediate_natint n = n <= 0x7FFF_FFFFn && n >= -0x8000_0000n
 
 (* The selector class *)
 
