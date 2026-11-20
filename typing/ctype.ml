@@ -1894,6 +1894,98 @@ let instance_label ~fixed lbl =
 let unify_var' = (* Forward declaration *)
   ref (fun ~check_occur:_ _env _ty1 _ty2 -> assert false)
 
+let unify' = (* Forward declaration *)
+  ref (fun _env _ty1 _ty2 -> assert false)
+
+exception Contains_fresh_var
+
+let normalize_conj ~tid_freshness_boundary env tys =
+  let replaced_vars = ref [] in
+  let replace_vars_by_tconstr texp =
+    let rec f mark texp =
+      if try_mark_node mark texp
+      then begin match get_desc texp with
+        | Tvar _ as desc when get_id texp < tid_freshness_boundary ->
+            let r = Transient_expr.repr texp in
+            let scope = get_scope texp in
+            let ident =
+              Ident.create_scoped ~scope
+                ("ncv#" ^ Int.to_string (get_id texp))
+            in
+            replaced_vars := (texp, desc) :: !replaced_vars;
+            Transient_expr.set_desc r (Tconstr ((Pident ident), [], ref Mnil))
+        | _ ->
+            iter_type_expr (f mark) texp
+            (* Need to do something about row_fixed *)
+      end
+    in
+    with_type_mark (fun mark -> f mark texp)
+  in
+  let contains_fresh_vars texp =
+    let rec f mark texp =
+      match get_desc texp with
+      | Tvar _ when get_id texp >= tid_freshness_boundary ->
+          raise_notrace Contains_fresh_var
+      | _ ->
+          iter_type_expr (f mark) texp
+    in
+    try
+      with_type_mark (fun mark -> f mark texp);
+      false
+    with
+    | Contains_fresh_var -> true
+  in
+  let maybe_merge_conj list =
+    List.iter replace_vars_by_tconstr list;
+    match list with
+    | [ _ ] | [] -> ()
+    | x :: xs ->
+        List.fold_left
+          (fun acc cur ->
+             if
+               List.exists
+                 (fun t ->
+                    try !unify' env t cur; true with Unify _ -> false
+                 )
+                 acc
+             then acc
+             else cur :: acc
+          )
+          [ x ] xs
+        |> (ignore : _ list -> unit)
+  in
+  (* We only care about conjuctive types that have conjuncts
+     containing fresh vars *)
+  let locate_nontrivial_conjunctive_types texp =
+    let rec f mark texp =
+      match get_desc texp with
+      | Tvariant row_desc ->
+          let Row { fields; _ } = row_repr row_desc in
+          List.iter
+            (fun (_label, row_field) ->
+               match row_field_repr row_field with
+               | Reither (_, ((_ :: _) as conjs), _)
+                 when List.exists contains_fresh_vars conjs ->
+                   maybe_merge_conj conjs
+               | _ -> ()
+            )
+            fields;
+          iter_type_expr (f mark) texp;
+      | _ ->
+          iter_type_expr (f mark) texp
+    in
+    with_type_mark (fun mark -> f mark texp)
+  in
+  List.iter locate_nontrivial_conjunctive_types tys;
+  List.iter
+    (fun (texp, desc) ->
+       Transient_expr.(set_desc (repr texp) desc)
+    )
+    !replaced_vars;
+  ()
+
+
+
 let subst ~env ~level ?scope ~priv ~abbrev ?oty ~params ~args body =
   if List.length params <> List.length args then raise Cannot_subst;
   with_level ~level begin fun () ->
@@ -3978,6 +4070,8 @@ let unify uenv ty1 ty2 =
     Unify_trace trace ->
       undo_compress snap;
       raise (Unify (expand_to_unification_error (get_env uenv) trace))
+
+let _ = unify' := unify
 
 let unify_gadt (penv : Pattern_env.t) ~pat:ty1 ~expected:ty2 =
   let equated_types = TypePairs.create 0 in
