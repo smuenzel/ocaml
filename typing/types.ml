@@ -633,7 +633,10 @@ let scope_mask = (1 lsl 27) - 1
 let marks_mask = (-1) lxor scope_mask
 let () = assert (Ident.highest_scope land marks_mask = 0)
 
+module Int_set = Set.Make(Int)
+
 type type_mark =
+  | Set of { mutable s : Int_set.t }
   | Mark of {mark: int; mutable marked: type_expr list}
   | Hash of {mutable visited: unit TransientTypeHash.t}
 let type_marks =
@@ -648,12 +651,15 @@ let unmark ~marked ~mark =
 
 let with_type_mark f =
   match !available_marks with
+  | _ when true ->
+      f (Set { s = Int_set.empty })
   | mark :: rem as old ->
       available_marks := rem;
       let mk = Mark {mark; marked = []} in
       Misc.try_finally (fun () -> f mk) ~always: begin fun () ->
         available_marks := old;
         match mk with
+        | Set _ -> ()
         | Mark {marked} -> unmark ~marked ~mark
         | Hash _ -> ()
       end
@@ -663,17 +669,24 @@ let with_type_mark f =
 
 type type_mark_snapshot =
   | Snap_none
+  | Snap_set of Int_set.t
   | Snap_mark of type_expr
   | Snap_hash of unit TransientTypeHash.t
 let snapshot_mark = function
+  | Set { s } -> Snap_set s
   | Mark {marked = []} -> Snap_none
   | Mark {marked = mark :: _} -> Snap_mark mark
   | Hash {visited} when TransientTypeHash.length visited = 0 -> Snap_none
   | Hash {visited} -> Snap_hash (TransientTypeHash.copy visited)
 let backtrack_mark mark snap =
   match mark, snap with
-  | Mark _, Snap_hash _ -> assert false
-  | Hash _, Snap_mark _ -> assert false
+  | Set ss, Snap_set s ->
+      ss.s <- s
+  | Set _, (Snap_hash _ | Snap_mark _) -> assert false
+  | Mark _, (Snap_set _ | Snap_hash _) -> assert false
+  | Hash _, (Snap_set _ | Snap_mark _) -> assert false
+  | Set ss, Snap_none ->
+      ss.s <- Int_set.empty
   | Hash hash, Snap_none ->
       TransientTypeHash.clear hash.visited
   | Mark mark, Snap_mark marked' ->
@@ -699,6 +712,7 @@ let get_scope t = (repr t).scope land scope_mask
 let get_id t = (repr t).id
 let not_marked_node mark t =
   match mark with
+  | Set { s } -> Int_set.mem (get_id t) s
   | Mark {mark} -> (repr t).scope land mark = 0
   | Hash {visited} -> not (TransientTypeHash.mem visited (repr t))
 
@@ -731,6 +745,9 @@ module Transient_expr = struct
     ty.scope <- (ty.scope land marks_mask) lor sc
   let [@inline hint] try_mark_node mark ty =
     match mark with
+    | Set ss ->
+        not (Int_set.mem ty.id ss.s) &&
+        (ss.s <- Int_set.add ty.id ss.s; true)
     | Mark ({mark} as mk) ->
         (ty.scope land mark = 0) && (* mark type node when not marked *)
         (ty.scope <- ty.scope lor mark; mk.marked <- ty :: mk.marked; true)
