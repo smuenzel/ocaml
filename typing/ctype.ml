@@ -1900,20 +1900,23 @@ let unify' = (* Forward declaration *)
 exception Contains_fresh_var
 
 let normalize_conj ~tid_freshness_boundary env tys =
+  let is_fresh texp =
+    let id = get_id texp in
+    fst tid_freshness_boundary <= id && id < snd tid_freshness_boundary
+  in
   let replaced_vars = ref [] in
   let replace_vars_by_tconstr texp =
     let rec f mark texp =
       if try_mark_node mark texp
       then begin match get_desc texp with
-        | Tvar _ as desc when get_id texp < tid_freshness_boundary ->
-            let r = Transient_expr.repr texp in
+        | Tvar _ as desc when not (is_fresh texp) ->
             let scope = get_scope texp in
             let ident =
               Ident.create_scoped ~scope
                 ("ncv#" ^ Int.to_string (get_id texp))
             in
             replaced_vars := (texp, desc) :: !replaced_vars;
-            Transient_expr.set_desc r (Tconstr ((Pident ident), [], ref Mnil))
+            set_type_desc texp (Tconstr ((Pident ident), [], ref Mnil))
         | _ ->
             iter_type_expr (f mark) texp
             (* Need to do something about row_fixed *)
@@ -1923,11 +1926,13 @@ let normalize_conj ~tid_freshness_boundary env tys =
   in
   let contains_fresh_vars texp =
     let rec f mark texp =
-      match get_desc texp with
-      | Tvar _ when get_id texp >= tid_freshness_boundary ->
-          raise_notrace Contains_fresh_var
-      | _ ->
-          iter_type_expr (f mark) texp
+      if try_mark_node mark texp
+      then begin match get_desc texp with
+        | Tvar _ when is_fresh texp ->
+            raise_notrace Contains_fresh_var
+        | _ ->
+            iter_type_expr (f mark) texp
+      end
     in
     try
       with_type_mark (fun mark -> f mark texp);
@@ -1958,28 +1963,30 @@ let normalize_conj ~tid_freshness_boundary env tys =
      containing fresh vars *)
   let locate_nontrivial_conjunctive_types texp =
     let rec f mark texp =
-      match get_desc texp with
-      | Tvariant row_desc ->
-          let Row { fields; _ } = row_repr row_desc in
-          List.iter
-            (fun (_label, row_field) ->
-               match row_field_repr row_field with
-               | Reither (_, ((_ :: _) as conjs), _)
-                 when List.exists contains_fresh_vars conjs ->
-                   maybe_merge_conj conjs
-               | _ -> ()
-            )
-            fields;
-          iter_type_expr (f mark) texp;
-      | _ ->
-          iter_type_expr (f mark) texp
+      if try_mark_node mark texp
+      then begin match get_desc texp with
+        | Tvariant row_desc ->
+            let Row { fields; _ } = row_repr row_desc in
+            List.iter
+              (fun (_label, row_field) ->
+                 match row_field_repr row_field with
+                 | Reither (_, ((_ :: _ :: _) as conjs), _)
+                   when List.exists contains_fresh_vars conjs ->
+                     maybe_merge_conj conjs
+                 | _ -> ()
+              )
+              fields;
+            iter_type_expr (f mark) texp;
+        | _ ->
+            iter_type_expr (f mark) texp
+      end
     in
     with_type_mark (fun mark -> f mark texp)
   in
   List.iter locate_nontrivial_conjunctive_types tys;
   List.iter
     (fun (texp, desc) ->
-       Transient_expr.(set_desc (repr texp) desc)
+       set_type_desc texp desc
     )
     !replaced_vars;
   ()
