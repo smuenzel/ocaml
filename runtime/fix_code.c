@@ -112,12 +112,19 @@ int* caml_init_opcode_nargs(void)
       l[CONSTINT] = l[PUSHCONSTINT] = l[OFFSETINT] =
       l[OFFSETREF] = l[OFFSETCLOSURE] = l[PUSHOFFSETCLOSURE] =
       l[RESUMETERM] = l[REPERFORMTERM] = 1;
+    l[GETFIELDPUSHACC0] = l[GETFIELDPUSHACC1] =
+      l[GETFIELDPUSHACC2] = l[GETFIELDPUSHACC3] =
+      l[ACCGETFIELD0] = l[ACCGETFIELD1] =
+      l[ACCGETFIELD2] = l[ACCGETFIELD3] =
+      l[PUSHACCGETFIELD0] = l[PUSHACCGETFIELD1] =
+      l[PUSHACCGETFIELD2] = l[PUSHACCGETFIELD3] = 1;
 
     /* Instructions with two operands */
     l[APPTERM] = l[CLOSURE] = l[PUSHGETGLOBALFIELD] =
       l[GETGLOBALFIELD] = l[MAKEBLOCK] = l[C_CALLN] =
       l[BEQ] = l[BNEQ] = l[BLTINT] = l[BLEINT] = l[BGTINT] = l[BGEINT] =
       l[BULTINT] = l[BUGEINT] = l[GETPUBMET] = 2;
+    l[GETFIELDPUSHACC] = l[ACCGETFIELD] = l[PUSHACCGETFIELD] = 2;
 
     opcode_nargs = l;
   }

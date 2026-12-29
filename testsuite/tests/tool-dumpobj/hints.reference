@@ -1,17 +1,12 @@
        0  BRANCH 56
-       2  ACC0
-       3  GETFIELD0
+       2  ACCGETFIELD0 0
        4  RETURN 1
-       6  ACC0
-       7  GETFIELD1
-       8  PUSHACC1
-       9  GETFIELD0 (immediate)
+       6  ACCGETFIELD1 0
+       8  PUSHACCGETFIELD0 1 (immediate)
       10  MAKEBLOCK2 0 (immutable)
       12  RETURN 1
-      14  ACC0
-      15  GETFIELD1
-      16  PUSHACC1
-      17  GETFIELD0
+      14  ACCGETFIELD1 0
+      16  PUSHACCGETFIELD0 1
       18  MAKEBLOCK2 0 (immutable)
       20  RETURN 1
       22  RESTART
@@ -32,11 +27,9 @@
       43  PUSHACC1
       44  C_CALL2 caml_array_get_addr (immediate)
       46  RETURN 2
-      48  ACC0
-      49  GETFIELD1
+      48  ACCGETFIELD1 0
       50  RETURN 1
-      52  ACC0
-      53  GETFIELD0 (immediate)
+      52  ACCGETFIELD0 0 (immediate)
       54  RETURN 1
       56  CLOSURE 0, 52 (value -> int)
       59  PUSH

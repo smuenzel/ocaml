@@ -7,8 +7,7 @@
        8  BRANCHIFNOT 13
       10  CONST0
       11  RETURN 1
-      13  ACC0
-      14  GETFIELD1
+      13  ACCGETFIELD1 0
       15  RETURN 1
       17  ACC0
       18  ISINT (variant)
@@ -17,8 +16,7 @@
       22  BRANCHIFNOT 25
       24  CONST1
       25  RETURN 1
-      27  ACC0
-      28  GETFIELD0 (immediate)
+      27  ACCGETFIELD0 0 (immediate)
       29  RETURN 1
       31  CLOSURE 0, 17 (value -> int)
       34  PUSH

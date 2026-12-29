@@ -834,6 +834,65 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       accu = Field(accu, 3); Next;
     Instruct(GETFIELD):
       accu = Field(accu, *pc); pc++; Next;
+
+/* Fused field/stack access patterns */
+
+#define Getfieldpushacc(name, field) \
+    Instruct(name): \
+      accu = Field(accu, field); \
+      *--sp = accu; \
+      accu = sp[*pc++]; \
+      Next;
+
+    Getfieldpushacc(GETFIELDPUSHACC0, 0)
+    Getfieldpushacc(GETFIELDPUSHACC1, 1)
+    Getfieldpushacc(GETFIELDPUSHACC2, 2)
+    Getfieldpushacc(GETFIELDPUSHACC3, 3)
+
+    Instruct(GETFIELDPUSHACC): {
+      intnat field = *pc++;
+      intnat stack = *pc++;
+      accu = Field(accu, field);
+      *--sp = accu;
+      accu = sp[stack];
+      Next;
+    }
+
+#define Accgetfield(name, field) \
+    Instruct(name): \
+      accu = Field(sp[*pc++], field); \
+      Next;
+
+    Accgetfield(ACCGETFIELD0, 0)
+    Accgetfield(ACCGETFIELD1, 1)
+    Accgetfield(ACCGETFIELD2, 2)
+    Accgetfield(ACCGETFIELD3, 3)
+
+    Instruct(ACCGETFIELD): {
+      intnat field = *pc++;
+      intnat stack = *pc++;
+      accu = Field(sp[stack], field);
+      Next;
+    }
+
+#define Pushaccgetfield(name, field) \
+    Instruct(name): \
+      *--sp = accu; \
+      accu = Field(sp[*pc++], field); \
+      Next;
+
+    Pushaccgetfield(PUSHACCGETFIELD0, 0)
+    Pushaccgetfield(PUSHACCGETFIELD1, 1)
+    Pushaccgetfield(PUSHACCGETFIELD2, 2)
+    Pushaccgetfield(PUSHACCGETFIELD3, 3)
+
+    Instruct(PUSHACCGETFIELD): {
+      intnat field = *pc++;
+      intnat stack = *pc++;
+      *--sp = accu;
+      accu = Field(sp[stack], field);
+      Next;
+    }
     Instruct(GETFLOATFIELD): {
       double d = Double_flat_field(accu, *pc++);
       Alloc_small(accu, Double_wosize, Double_tag, Enter_gc);

@@ -407,6 +407,21 @@ let op_shapes = [
   opBREAK, Nothing;
   opRERAISE, Nothing;
   opRAISE_NOTRACE, Nothing;
+  opGETFIELDPUSHACC0, Uint;
+  opGETFIELDPUSHACC1, Uint;
+  opGETFIELDPUSHACC2, Uint;
+  opGETFIELDPUSHACC3, Uint;
+  opGETFIELDPUSHACC, Uint_Uint;
+  opACCGETFIELD0, Uint;
+  opACCGETFIELD1, Uint;
+  opACCGETFIELD2, Uint;
+  opACCGETFIELD3, Uint;
+  opACCGETFIELD, Uint_Uint;
+  opPUSHACCGETFIELD0, Uint;
+  opPUSHACCGETFIELD1, Uint;
+  opPUSHACCGETFIELD2, Uint;
+  opPUSHACCGETFIELD3, Uint;
+  opPUSHACCGETFIELD, Uint_Uint;
 ]
 
 let print_event ev =

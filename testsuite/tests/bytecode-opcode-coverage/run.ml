@@ -28,7 +28,7 @@ let inputu ic =
    consult the op_shapes table in tools/dumpobj.ml for the new shapes. *)
 let extra_words =
   let open Opcodes in
-  assert (opFIRST_UNIMPLEMENTED_OP = 153);
+  assert (opFIRST_UNIMPLEMENTED_OP = 168);
   let t = Array.make opFIRST_UNIMPLEMENTED_OP 0 in
   List.iter (fun op -> t.(op) <- 1) [
     opACC; opPUSHACC; opPOP; opASSIGN; opENVACC; opPUSHENVACC;
@@ -44,6 +44,11 @@ let extra_words =
     opCONSTINT; opPUSHCONSTINT;
     opOFFSETINT; opOFFSETREF;
     opRESUMETERM; opREPERFORMTERM;
+    opGETFIELDPUSHACC0; opGETFIELDPUSHACC1;
+    opGETFIELDPUSHACC2; opGETFIELDPUSHACC3;
+    opACCGETFIELD0; opACCGETFIELD1; opACCGETFIELD2; opACCGETFIELD3;
+    opPUSHACCGETFIELD0; opPUSHACCGETFIELD1;
+    opPUSHACCGETFIELD2; opPUSHACCGETFIELD3;
   ];
   List.iter (fun op -> t.(op) <- 2) [
     opAPPTERM; opCLOSURE; opMAKEBLOCK;
@@ -52,6 +57,7 @@ let extra_words =
     opBEQ; opBNEQ; opBLTINT; opBLEINT; opBGTINT; opBGEINT;
     opBULTINT; opBUGEINT;
     opGETPUBMET;
+    opGETFIELDPUSHACC; opACCGETFIELD; opPUSHACCGETFIELD;
   ];
   t
 
