@@ -253,7 +253,7 @@ let emit_instr = function
   | Kpush ->
       out opPUSH
   | Kpop n ->
-      out opPOP; out_int n
+      if n = 1 then out opPOP1 else (out opPOP; out_int n)
   | Kassign n ->
       out opASSIGN; out_int n
   | Kpush_retaddr lbl -> out opPUSH_RETADDR; out_label lbl
@@ -262,12 +262,16 @@ let emit_instr = function
   | Kappterm(n, sz) ->
       if n < 4 then (out(opAPPTERM1 + n - 1); out_int sz)
                else (out opAPPTERM; out_int n; out_int sz)
-  | Kreturn n -> out opRETURN; out_int n
+  | Kreturn n ->
+      if n = 1 then out opRETURN1 else (out opRETURN; out_int n)
   | Krestart -> out opRESTART
-  | Kgrab n -> out opGRAB; out_int n
+  | Kgrab n ->
+      if n = 1 then out opGRAB1 else (out opGRAB; out_int n)
   | Kclosure(lbl, n, hint) ->
       record_hint (Hint_closures [hint]);
-      out opCLOSURE; out_int n; out_label lbl
+      if n = 0 then (out opCLOSURE0; out_label lbl)
+      else if n = 1 then (out opCLOSURE1; out_label lbl)
+      else (out opCLOSURE; out_int n; out_label lbl)
   | Kclosurerec(lbl_hints, n) ->
       record_hint (Hint_closures (List.map snd lbl_hints));
       out opCLOSUREREC; out_int (List.length lbl_hints); out_int n;
@@ -298,6 +302,8 @@ let emit_instr = function
        | Mutable -> ());
       if n = 0 then
         if t = 0 then out opATOM0 else (out opATOM; out_int t)
+      else if n = 1 && t = 0 then out opMAKEBLOCK1TAG0
+      else if n = 2 && t = 0 then out opMAKEBLOCK2TAG0
       else if n < 4 then (out(opMAKEBLOCK1 + n - 1); out_int t)
       else (out opMAKEBLOCK; out_int n; out_int t)
   | Kgetfield (n, ptr) ->
@@ -394,6 +400,12 @@ let emit_field_stack op_specialized op_generic field stack =
     out_int stack
   end
 
+let emit_pushacc n =
+  if n < 8 then out(opPUSHACC0 + n)
+  else if n = 8 then out opPUSHACC8
+  else if n = 9 then out opPUSHACC9
+  else (out opPUSHACC; out_int n)
+
 let rec emit = function
     [] -> ()
   (* Peephole optimizations *)
@@ -454,7 +466,7 @@ let rec emit = function
       emit (Kreturn (m-1) :: c)
 (* General push then access scheme *)
   | Kpush :: Kacc n :: c ->
-      if n < 8 then out(opPUSHACC0 + n) else (out opPUSHACC; out_int n);
+      emit_pushacc n;
       emit c
   | Kpush :: Kenvacc n :: c ->
       if n >= 1 && n <= 4

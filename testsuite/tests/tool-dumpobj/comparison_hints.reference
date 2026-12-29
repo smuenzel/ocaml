@@ -1,49 +1,49 @@
-       0  BRANCH 42
+       0  BRANCH 37
        2  RESTART
-       3  GRAB 1
-       5  ACC1
-       6  PUSHACC1
-       7  NEQ
-       8  RETURN 2
-      10  RESTART
-      11  GRAB 1
-      13  ACC1
-      14  PUSHACC1
-      15  EQ
-      16  RETURN 2
-      18  RESTART
-      19  GRAB 1
-      21  ACC1
-      22  PUSHACC1
-      23  LTINT
-      24  RETURN 2
-      26  RESTART
-      27  GRAB 1
-      29  ACC1
-      30  PUSHACC1
-      31  NEQ (int equality test)
-      32  RETURN 2
-      34  RESTART
-      35  GRAB 1
-      37  ACC1
-      38  PUSHACC1
-      39  EQ (int equality test)
-      40  RETURN 2
-      42  CLOSURE 0, 35 (int -> int -> int)
+       3  GRAB1
+       4  ACC1
+       5  PUSHACC1
+       6  NEQ
+       7  RETURN 2
+       9  RESTART
+      10  GRAB1
+      11  ACC1
+      12  PUSHACC1
+      13  EQ
+      14  RETURN 2
+      16  RESTART
+      17  GRAB1
+      18  ACC1
+      19  PUSHACC1
+      20  LTINT
+      21  RETURN 2
+      23  RESTART
+      24  GRAB1
+      25  ACC1
+      26  PUSHACC1
+      27  NEQ (int equality test)
+      28  RETURN 2
+      30  RESTART
+      31  GRAB1
+      32  ACC1
+      33  PUSHACC1
+      34  EQ (int equality test)
+      35  RETURN 2
+      37  CLOSURE0 31 (int -> int -> int)
+      39  PUSH
+      40  CLOSURE0 24 (int -> int -> int)
+      42  PUSH
+      43  CLOSURE0 17 (int -> int -> int)
       45  PUSH
-      46  CLOSURE 0, 27 (int -> int -> int)
-      49  PUSH
-      50  CLOSURE 0, 19 (int -> int -> int)
-      53  PUSH
-      54  CLOSURE 0, 11 (value -> value -> int)
-      57  PUSH
-      58  CLOSURE 0, 3 (value -> value -> int)
-      61  PUSHACC0
-      62  PUSHACC2
-      63  PUSHACC4
-      64  PUSHACC6
-      65  PUSHACC 8
-      67  MAKEBLOCK 5, 0 (immutable)
-      70  POP 5
-      72  SETGLOBAL compilation unit `Comparison_hints'
-      74  STOP
+      46  CLOSURE0 10 (value -> value -> int)
+      48  PUSH
+      49  CLOSURE0 3 (value -> value -> int)
+      51  PUSHACC0
+      52  PUSHACC2
+      53  PUSHACC4
+      54  PUSHACC6
+      55  PUSHACC8
+      56  MAKEBLOCK 5, 0 (immutable)
+      59  POP 5
+      61  SETGLOBAL compilation unit `Comparison_hints'
+      63  STOP

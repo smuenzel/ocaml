@@ -117,7 +117,8 @@ int* caml_init_opcode_nargs(void)
       l[ACCGETFIELD0] = l[ACCGETFIELD1] =
       l[ACCGETFIELD2] = l[ACCGETFIELD3] =
       l[PUSHACCGETFIELD0] = l[PUSHACCGETFIELD1] =
-      l[PUSHACCGETFIELD2] = l[PUSHACCGETFIELD3] = 1;
+      l[PUSHACCGETFIELD2] = l[PUSHACCGETFIELD3] =
+      l[CLOSURE0] = l[CLOSURE1] = 1;
 
     /* Instructions with two operands */
     l[APPTERM] = l[CLOSURE] = l[PUSHGETGLOBALFIELD] =

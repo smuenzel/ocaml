@@ -419,6 +419,10 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       *--sp = accu; accu = sp[6]; Next;
     Instruct(PUSHACC7):
       *--sp = accu; accu = sp[7]; Next;
+    Instruct(PUSHACC8):
+      *--sp = accu; accu = sp[8]; Next;
+    Instruct(PUSHACC9):
+      *--sp = accu; accu = sp[9]; Next;
 
     Instruct(PUSHACC):
       *--sp = accu;
@@ -429,6 +433,9 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
 
     Instruct(POP):
       sp += *pc++;
+      Next;
+    Instruct(POP1):
+      sp += 1;
       Next;
     Instruct(ASSIGN):
       sp[*pc++] = accu;
@@ -570,6 +577,13 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
 
     Instruct(RETURN): {
       sp += *pc++;
+      goto return_after_stack_adjust;
+    }
+
+    Instruct(RETURN1):
+      sp += 1;
+
+    return_after_stack_adjust:
       if (extra_args > 0) {
         extra_args--;
         pc = Code_val(accu);
@@ -578,7 +592,6 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       } else {
         goto do_return;
       }
-    }
 
     do_return:
       if (sp == Stack_high(domain_state->current_stack)) {
@@ -637,6 +650,23 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       }
     }
 
+    Instruct(GRAB1): {
+      if (extra_args >= 1) {
+        extra_args -= 1;
+        Next;
+      } else {
+        mlsize_t num_args;
+        num_args = 1 + extra_args; /* arg1 + extra args */
+        Alloc_small(accu, num_args + 3, Closure_tag, Enter_gc);
+        Field(accu, 2) = env;
+        for (mlsize_t i = 0; i < num_args; i++) Field(accu, i + 3) = sp[i];
+        Code_val(accu) = pc - 2; /* Point to the preceding RESTART instr. */
+        Closinfo_val(accu) = Make_closinfo(0, 2);
+        sp += num_args;
+        goto do_return;
+      }
+    }
+
     Instruct(CLOSURE): {
       int nvars = *pc++;
       if (nvars > 0) *--sp = accu;
@@ -658,6 +688,25 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       Closinfo_val(accu) = Make_closinfo(0, 2);
       pc++;
       sp += nvars;
+      Next;
+    }
+
+    Instruct(CLOSURE0): {
+      Alloc_small(accu, 2, Closure_tag, Enter_gc);
+      Code_val(accu) = pc + *pc;
+      Closinfo_val(accu) = Make_closinfo(0, 2);
+      pc++;
+      Next;
+    }
+
+    Instruct(CLOSURE1): {
+      *--sp = accu;
+      Alloc_small(accu, 3, Closure_tag, Enter_gc);
+      Field(accu, 2) = sp[0];
+      Code_val(accu) = pc + *pc;
+      Closinfo_val(accu) = Make_closinfo(0, 2);
+      pc++;
+      sp += 1;
       Next;
     }
 
@@ -784,10 +833,26 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       accu = block;
       Next;
     }
+    Instruct(MAKEBLOCK1TAG0): {
+      value block;
+      Alloc_small(block, 1, 0, Enter_gc);
+      Field(block, 0) = accu;
+      accu = block;
+      Next;
+    }
     Instruct(MAKEBLOCK2): {
       tag_t tag = *pc++;
       value block;
       Alloc_small(block, 2, tag, Enter_gc);
+      Field(block, 0) = accu;
+      Field(block, 1) = sp[0];
+      sp += 1;
+      accu = block;
+      Next;
+    }
+    Instruct(MAKEBLOCK2TAG0): {
+      value block;
+      Alloc_small(block, 2, 0, Enter_gc);
       Field(block, 0) = accu;
       Field(block, 1) = sp[0];
       sp += 1;

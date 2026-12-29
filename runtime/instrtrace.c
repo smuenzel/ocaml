@@ -91,6 +91,7 @@ void caml_disasm_instr(code_t pc)
   case ACCGETFIELD2: case ACCGETFIELD3:
   case PUSHACCGETFIELD0: case PUSHACCGETFIELD1:
   case PUSHACCGETFIELD2: case PUSHACCGETFIELD3:
+  case CLOSURE0: case CLOSURE1:
     snprintf(buf, sizeof(buf), "%s %d\n", opbuf, pc[0]); break;
     /* Instructions with two operands */
   case APPTERM: case CLOSURE: case CLOSUREREC: case PUSHGETGLOBALFIELD:

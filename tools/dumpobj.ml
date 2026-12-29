@@ -422,6 +422,15 @@ let op_shapes = [
   opPUSHACCGETFIELD2, Uint;
   opPUSHACCGETFIELD3, Uint;
   opPUSHACCGETFIELD, Uint_Uint;
+  opPOP1, Nothing;
+  opRETURN1, Nothing;
+  opGRAB1, Nothing;
+  opCLOSURE0, Disp;
+  opCLOSURE1, Disp;
+  opPUSHACC8, Nothing;
+  opPUSHACC9, Nothing;
+  opMAKEBLOCK1TAG0, Nothing;
+  opMAKEBLOCK2TAG0, Nothing;
 ]
 
 let print_event ev =
