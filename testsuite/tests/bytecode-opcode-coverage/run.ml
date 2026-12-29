@@ -28,14 +28,14 @@ let inputu ic =
    consult the op_shapes table in tools/dumpobj.ml for the new shapes. *)
 let extra_words =
   let open Opcodes in
-  assert (opFIRST_UNIMPLEMENTED_OP = 177);
+  assert (opFIRST_UNIMPLEMENTED_OP = 178);
   let t = Array.make opFIRST_UNIMPLEMENTED_OP 0 in
   List.iter (fun op -> t.(op) <- 1) [
     opACC; opPUSHACC; opPOP; opASSIGN; opENVACC; opPUSHENVACC;
     opPUSH_RETADDR; opAPPLY; opAPPTERM1; opAPPTERM2; opAPPTERM3;
     opRETURN; opGRAB;
     opOFFSETCLOSURE; opPUSHOFFSETCLOSURE;
-    opGETGLOBAL; opPUSHGETGLOBAL; opSETGLOBAL;
+    opGETGLOBAL; opPUSHGETGLOBAL; opPUSHGETGLOBALFIELDPACKED; opSETGLOBAL;
     opATOM; opPUSHATOM;
     opMAKEBLOCK1; opMAKEBLOCK2; opMAKEBLOCK3; opMAKEFLOATBLOCK;
     opGETFIELD; opGETFLOATFIELD; opSETFIELD; opSETFLOATFIELD;

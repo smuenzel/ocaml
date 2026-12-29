@@ -787,6 +787,14 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       Next;
     }
 
+    Instruct(PUSHGETGLOBALFIELDPACKED): {
+      uint32_t packed = (uint32_t) *pc++;
+      *--sp = accu;
+      accu = Field(caml_global_data, (mlsize_t)(packed & 0xFFFFFFu));
+      accu = Field(accu, (mlsize_t)(packed >> 24));
+      Next;
+    }
+
     Instruct(SETGLOBAL):  {
       caml_modify(&Field(caml_global_data, *pc), accu);
       accu = Val_unit;

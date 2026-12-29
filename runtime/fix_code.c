@@ -104,6 +104,7 @@ int* caml_init_opcode_nargs(void)
       l[PUSHENVACC] = l[ENVACC] = l[PUSH_RETADDR] = l[APPLY] =
       l[APPTERM1] = l[APPTERM2] = l[APPTERM3] = l[RETURN] =
       l[GRAB] = l[PUSHGETGLOBAL] = l[GETGLOBAL] = l[SETGLOBAL] =
+      l[PUSHGETGLOBALFIELDPACKED] =
       l[PUSHATOM] = l[ATOM] = l[MAKEBLOCK1] = l[MAKEBLOCK2] =
       l[MAKEBLOCK3] = l[MAKEFLOATBLOCK] = l[GETFIELD] =
       l[GETFLOATFIELD] = l[SETFIELD] = l[SETFLOATFIELD] =

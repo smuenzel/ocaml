@@ -263,7 +263,7 @@ and really_load_file recursive log name filename ic =
       if recursive then
         List.iter
           (fun (reloc, _) -> match reloc with
-            | Reloc_getcompunit cu
+            | Reloc_getcompunit cu | Reloc_getcompunit_field cu
               when not (Symtable.is_global_defined
                 (Symtable.Global.Glob_compunit cu)) ->
                 let file = (Symtable.Compunit.name cu) ^ ".cmo" in
@@ -273,7 +273,9 @@ and really_load_file recursive log name filename ic =
                     if not (load_file recursive log file) then raise Load_failed
                 end
             | Reloc_getcompunit _
-            | Reloc_literal _ | Reloc_getpredef _ | Reloc_setcompunit _
+            | Reloc_getcompunit_field _
+            | Reloc_literal _ | Reloc_getpredef _ | Reloc_getpredef_field _
+            | Reloc_setcompunit _
             | Reloc_primitive _ -> ()
           )
           cu.cu_reloc;

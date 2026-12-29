@@ -78,6 +78,7 @@ void caml_disasm_instr(code_t pc)
   case PUSHENVACC: case ENVACC: case PUSH_RETADDR: case APPLY:
   case APPTERM1: case APPTERM2: case APPTERM3: case RETURN:
   case GRAB: case PUSHGETGLOBAL: case GETGLOBAL: case SETGLOBAL:
+  case PUSHGETGLOBALFIELDPACKED:
   case PUSHATOM: case ATOM: case MAKEBLOCK1: case MAKEBLOCK2:
   case MAKEBLOCK3: case MAKEFLOATBLOCK:
   case GETFIELD: case SETFIELD: case GETFLOATFIELD: case SETFLOATFIELD:

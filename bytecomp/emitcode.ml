@@ -168,6 +168,15 @@ and slot_for_getglobal id =
   in
   enter reloc_info;
   out_int 0
+and slot_for_getglobal_field id field =
+  let name = Ident.name id in
+  let reloc_info =
+    if Ident.is_predef id then (Reloc_getpredef_field (Predef_exn name))
+    else if Ident.global id then (Reloc_getcompunit_field (Compunit name))
+    else assert false
+  in
+  enter reloc_info;
+  out_word 0 0 0 field
 and slot_for_setglobal id =
   let name = Ident.name id in
   let reloc_info =
@@ -480,7 +489,15 @@ let rec emit = function
       emit c
   | Kpush :: Kgetglobal id :: Kgetfield (n, ptr) :: c ->
       record_immediate_hint ptr;
-      out opPUSHGETGLOBALFIELD; slot_for_getglobal id; out_int n; emit c
+      if n >= 0 && n <= 0xFF then begin
+        out opPUSHGETGLOBALFIELDPACKED;
+        slot_for_getglobal_field id n
+      end else begin
+        out opPUSHGETGLOBALFIELD;
+        slot_for_getglobal id;
+        out_int n
+      end;
+      emit c
   | Kpush :: Kgetglobal id :: c ->
       out opPUSHGETGLOBAL; slot_for_getglobal id; emit c
   | Kpush :: Kconst sc :: c ->

@@ -222,6 +222,16 @@ let patch_int buff pos n =
   set buff (pos + 2) (Char.unsafe_chr (n asr 16));
   set buff (pos + 3) (Char.unsafe_chr (n asr 24))
 
+(* Relocate a packed global-field operand.  The global slot occupies the
+   low 24 bits and the field index, written by the emitter, the high byte. *)
+
+let patch_packed_int buff pos n =
+  if n lsr 24 <> 0 then invalid_arg "Symtable.patch_object";
+  let open Bigarray.Array1 in
+  set buff pos (Char.unsafe_chr n);
+  set buff (pos + 1) (Char.unsafe_chr (n asr 8));
+  set buff (pos + 2) (Char.unsafe_chr (n asr 16))
+
 let patch_object buff patchlist =
   List.iter
     (function
@@ -237,20 +247,26 @@ let patch_object buff patchlist =
           let global = Global.Glob_compunit cu in
           patch_int buff pos (slot_for_setglobal global)
       | (Reloc_primitive name, pos) ->
-          patch_int buff pos (of_prim name))
+          patch_int buff pos (of_prim name)
+      | (Reloc_getcompunit_field cu, pos) ->
+          let global = Global.Glob_compunit cu in
+          patch_packed_int buff pos (slot_for_getglobal global)
+      | (Reloc_getpredef_field pd, pos) ->
+          let global = Global.Glob_predef pd in
+          patch_packed_int buff pos (slot_for_getglobal global))
     patchlist
-#327 "bytecomp/symtable.ml"
+#343 "bytecomp/symtable.ml"
 (* Functions for toplevel use *)
 
 (* Update the in-core table of globals *)
-#247 "otherlibs/dynlink/byte/dynlink_symtable.ml"
+#263 "otherlibs/dynlink/byte/dynlink_symtable.ml"
 module Meta = struct
 #16 "bytecomp/meta.ml"
 external global_data : unit -> Obj.t array = "caml_get_global_data"
 external realloc_global_data : int -> unit = "caml_realloc_global"
-#252 "otherlibs/dynlink/byte/dynlink_symtable.ml"
+#268 "otherlibs/dynlink/byte/dynlink_symtable.ml"
 end
-#331 "bytecomp/symtable.ml"
+#347 "bytecomp/symtable.ml"
 let update_global_table () =
   let ng = !global_table.cnt in
   if ng > Array.length(Meta.global_data()) then Meta.realloc_global_data ng;
@@ -274,16 +290,16 @@ external get_bytecode_sections : unit -> bytecode_sections =
 let init_toplevel () =
   let sect = get_bytecode_sections () in
   global_table := sect.symb;
-#278 "otherlibs/dynlink/byte/dynlink_symtable.ml"
+#294 "otherlibs/dynlink/byte/dynlink_symtable.ml"
   Dll.init ~dllpaths:sect.dlpt ~prims:sect.prim;
-#357 "bytecomp/symtable.ml"
+#373 "bytecomp/symtable.ml"
   sect.crcs
 
 (* Find the value of a global identifier *)
-#363 "bytecomp/symtable.ml"
+#379 "bytecomp/symtable.ml"
 let get_global_value global =
   (Meta.global_data()).(slot_for_getglobal global)
-#368 "bytecomp/symtable.ml"
+#384 "bytecomp/symtable.ml"
 (* Check that all compilation units referenced in the given patch list
    have already been initialized *)
 
@@ -291,17 +307,19 @@ let initialized_compunits patchlist =
   List.fold_left (fun compunits rel ->
       match fst rel with
       | Reloc_setcompunit compunit -> compunit :: compunits
-      | Reloc_literal _ | Reloc_getcompunit _ | Reloc_getpredef _
-      | Reloc_primitive _ -> compunits)
+      | Reloc_literal _ | Reloc_getcompunit _ | Reloc_getcompunit_field _
+      | Reloc_getpredef _ | Reloc_getpredef_field _ | Reloc_primitive _ ->
+          compunits)
     []
     patchlist
 
 let required_compunits patchlist =
   List.fold_left (fun compunits rel ->
       match fst rel with
-      | Reloc_getcompunit compunit -> compunit :: compunits
-      | Reloc_literal _ | Reloc_getpredef _ | Reloc_setcompunit _
-      | Reloc_primitive _ -> compunits)
+      | Reloc_getcompunit compunit | Reloc_getcompunit_field compunit ->
+          compunit :: compunits
+      | Reloc_literal _ | Reloc_getpredef _ | Reloc_getpredef_field _
+      | Reloc_setcompunit _ | Reloc_primitive _ -> compunits)
     []
     patchlist
 
@@ -310,13 +328,13 @@ let check_global_initialized patchlist =
   let initialized_compunits = initialized_compunits patchlist in
   (* Then check that all referenced, not defined comp units have a value *)
   let check_reference (rel, _) = match rel with
-      Reloc_getcompunit compunit ->
+      Reloc_getcompunit compunit | Reloc_getcompunit_field compunit ->
         let global = Global.Glob_compunit compunit in
         if not (List.mem compunit initialized_compunits)
         && Obj.is_int (get_global_value global)
         then raise (Error(Uninitialized_global global))
-    | Reloc_literal _ | Reloc_getpredef _ | Reloc_setcompunit _
-    | Reloc_primitive _ -> () in
+    | Reloc_literal _ | Reloc_getpredef _ | Reloc_getpredef_field _
+    | Reloc_setcompunit _ | Reloc_primitive _ -> () in
   List.iter check_reference patchlist
 
 (* Save and restore the current state *)
@@ -324,17 +342,17 @@ let check_global_initialized patchlist =
 type global_map = GlobalMap.t
 
 let current_state () = !global_table
-#411 "bytecomp/symtable.ml"
+#429 "bytecomp/symtable.ml"
 let hide_additions (st : global_map) =
   if st.cnt > !global_table.cnt then
-#331 "otherlibs/dynlink/byte/dynlink_symtable.ml"
+#349 "otherlibs/dynlink/byte/dynlink_symtable.ml"
     failwith "Symtable.hide_additions";
-#414 "bytecomp/symtable.ml"
+#432 "bytecomp/symtable.ml"
   global_table :=
     {GlobalMap.
       cnt = !global_table.cnt;
       tbl = st.tbl }
-#433 "bytecomp/symtable.ml"
+#451 "bytecomp/symtable.ml"
 let is_defined_in_global_map (gmap : global_map) global =
   Global.Map.mem global gmap.tbl
 

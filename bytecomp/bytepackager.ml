@@ -79,16 +79,20 @@ let rename_relocation packagename objfile mapping base (rel, ofs) =
     then Compunit (packagename ^ "." ^ (Compunit.name cu))
     else cu
   in
+  let rename_compunit make_reloc cu =
+    try
+      let mapped_modname = Compunit.Map.find cu mapping in
+      if mapped_modname.processed
+      then make_reloc mapped_modname.packed_modname
+      else raise(Error(Forward_reference(objfile, cu)))
+    with Not_found -> make_reloc (make_compunit_name_unique cu)
+  in
   let rel' =
     match rel with
       | Reloc_getcompunit cu ->
-        begin try
-          let mapped_modname = Compunit.Map.find cu mapping in
-          if mapped_modname.processed
-          then Reloc_getcompunit mapped_modname.packed_modname
-          else raise(Error(Forward_reference(objfile, cu)))
-        with Not_found -> Reloc_getcompunit (make_compunit_name_unique cu)
-      end
+          rename_compunit (fun cu -> Reloc_getcompunit cu) cu
+      | Reloc_getcompunit_field cu ->
+          rename_compunit (fun cu -> Reloc_getcompunit_field cu) cu
     | Reloc_setcompunit cu ->
       begin try
           let mapped_modname = Compunit.Map.find cu mapping in
@@ -97,7 +101,8 @@ let rename_relocation packagename objfile mapping base (rel, ofs) =
           else Reloc_setcompunit mapped_modname.packed_modname
         with Not_found -> Reloc_setcompunit (make_compunit_name_unique cu)
       end
-    | Reloc_literal _ | Reloc_getpredef _ | Reloc_primitive _ ->
+    | Reloc_literal _ | Reloc_getpredef _ | Reloc_getpredef_field _
+    | Reloc_primitive _ ->
         rel in
   (rel', base + ofs)
 
@@ -271,8 +276,9 @@ let package_object_files ~log files target coercion =
               match rel with
                 Reloc_setcompunit cu ->
                   Compunit.Set.remove cu required_compunits
-              | Reloc_literal _ | Reloc_getcompunit _ | Reloc_getpredef _
-              | Reloc_primitive _ ->
+              | Reloc_literal _ | Reloc_getcompunit _
+              | Reloc_getcompunit_field _ | Reloc_getpredef _
+              | Reloc_getpredef_field _ | Reloc_primitive _ ->
                   required_compunits
             in
             let required_compunits =
