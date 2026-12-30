@@ -298,6 +298,7 @@ type shape =
   | Getglobal
   | Getglobal_Uint
   | Getglobal_Packed
+  | FieldStack_Packed
   | Setglobal
   | Primitive
   | Uint_Primitive
@@ -364,6 +365,9 @@ let op_shapes = [
   opGETGLOBALFIELD, Getglobal_Uint;
   opPUSHGETGLOBALFIELD, Getglobal_Uint;
   opPUSHGETGLOBALFIELDPACKED, Getglobal_Packed;
+  opGETFIELDPUSHACCPACKED, FieldStack_Packed;
+  opACCGETFIELDPACKED, FieldStack_Packed;
+  opPUSHACCGETFIELDPACKED, FieldStack_Packed;
   opSETGLOBAL, Setglobal;
   opATOM0, Nothing;
   opATOM, Uint;
@@ -475,6 +479,9 @@ let op_shapes = [
   opPUSHACCGETFIELD2, Uint;
   opPUSHACCGETFIELD3, Uint;
   opPUSHACCGETFIELD, Uint_Uint;
+  opGETFIELDPUSHACCPACKED, Uint;
+  opACCGETFIELDPACKED, Uint;
+  opPUSHACCGETFIELDPACKED, Uint;
   opPOP1, Nothing;
   opRETURN1, Nothing;
   opGRAB1, Nothing;
@@ -621,6 +628,10 @@ let print_instr ic =
     | Getglobal_Uint
        -> print_getglobal_name ic; print_string ", "; print_int (inputu ic)
     | Getglobal_Packed -> print_packed_getglobal_name ic
+    | FieldStack_Packed ->
+       let packed = inputu ic in
+       print_int (packed lsr 8); print_string ", ";
+       print_int (packed land 0xFF)
     | Setglobal -> print_setglobal_name ic
     | Primitive -> print_primitive ic
     | Uint_Primitive

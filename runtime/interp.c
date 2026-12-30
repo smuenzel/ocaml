@@ -931,6 +931,14 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       Next;
     }
 
+    Instruct(GETFIELDPUSHACCPACKED): {
+      uint32_t packed = (uint32_t) *pc++;
+      accu = Field(accu, (mlsize_t)(packed >> 8));
+      *--sp = accu;
+      accu = sp[packed & 0xFF];
+      Next;
+    }
+
 #define Accgetfield(name, field) \
     Instruct(name): \
       accu = Field(sp[*pc++], field); \
@@ -945,6 +953,12 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       intnat field = *pc++;
       intnat stack = *pc++;
       accu = Field(sp[stack], field);
+      Next;
+    }
+
+    Instruct(ACCGETFIELDPACKED): {
+      uint32_t packed = (uint32_t) *pc++;
+      accu = Field(sp[packed & 0xFF], (mlsize_t)(packed >> 8));
       Next;
     }
 
@@ -964,6 +978,13 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       intnat stack = *pc++;
       *--sp = accu;
       accu = Field(sp[stack], field);
+      Next;
+    }
+
+    Instruct(PUSHACCGETFIELDPACKED): {
+      uint32_t packed = (uint32_t) *pc++;
+      *--sp = accu;
+      accu = Field(sp[packed & 0xFF], (mlsize_t)(packed >> 8));
       Next;
     }
     Instruct(GETFLOATFIELD): {
