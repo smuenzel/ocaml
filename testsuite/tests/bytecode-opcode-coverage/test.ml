@@ -59,6 +59,19 @@ let test_envacc () =
   let f_single () = a in
   ignore (f_forward () + f_reverse () + f_single ())
 
+(* --- PUSHENVACCAPPTERM ---
+   A closure that tail-calls a function received as an argument.  Since the
+   callee is not known statically, the call cannot be inlined and compiles to
+   an environment access followed by a tail application. *)
+let make_env_tailcaller f =
+  let g x = f x in
+  g
+
+let test_env_tailcall () =
+  let f = Sys.opaque_identity (fun x -> x + 1) in
+  let g = make_env_tailcaller f in
+  ignore (g 1)
+
 (* --- CONST0-CONST3, CONSTINT, PUSHCONST0-PUSHCONST3, PUSHCONSTINT --- *)
 let test_const () =
   let a = 0 in
@@ -104,6 +117,16 @@ let test_fields () =
   r.f2 <- 12;
   r.f3 <- 13;
   r.f4 <- 14
+
+(* Packed fused field/stack forms for non-specialized field indices:
+   get_field4 emits ACCGETFIELDPACKED and field4_plus_param emits
+   GETFIELDPUSHACCPACKED. *)
+type wrapped_rec = { wrapped : big_rec }
+
+let get_field4 (r : big_rec) = r.f4
+
+let field4_plus_param (w : wrapped_rec) x =
+  x + w.wrapped.f4
 
 (* --- CLOSURE, CLOSUREREC --- *)
 let test_closure () =
@@ -181,6 +204,11 @@ let test_globals () =
   let _ = Sys.max_string_length in
   let _ = List.length [1;2;3] in
   ()
+
+(* Field 256 exceeds the packed 8-bit range, so this uses the generic
+   two-operand PUSHGETGLOBALFIELD fallback. *)
+let test_large_global_field x =
+  Large_fields.v256 + x
 
 (* --- BRANCH, BRANCHIF, BRANCHIFNOT --- *)
 let test_branch x =

@@ -4,9 +4,9 @@
  include unix;
  hasunix;
  flags = "-w -a";
- readonly_files = "test.ml";
+ readonly_files = "test.ml large_fields.ml";
  setup-ocamlc.byte-build-env;
- all_modules = "test.ml run.ml";
+ all_modules = "large_fields.ml test.ml run.ml";
  ocamlc.byte;
  run;
  check-program-output;
