@@ -4,9 +4,9 @@
  include unix;
  hasunix;
  flags = "-w -a";
- readonly_files = "test.ml";
+ readonly_files = "test.ml large_fields.ml";
  setup-ocamlc.byte-build-env;
- all_modules = "test.ml run.ml";
+ all_modules = "large_fields.ml test.ml run.ml";
  ocamlc.byte;
  run;
  check-program-output;
@@ -28,14 +28,16 @@ let inputu ic =
    consult the op_shapes table in tools/dumpobj.ml for the new shapes. *)
 let extra_words =
   let open Opcodes in
-  assert (opFIRST_UNIMPLEMENTED_OP = 153);
+  assert (opFIRST_UNIMPLEMENTED_OP = 183);
   let t = Array.make opFIRST_UNIMPLEMENTED_OP 0 in
   List.iter (fun op -> t.(op) <- 1) [
     opACC; opPUSHACC; opPOP; opASSIGN; opENVACC; opPUSHENVACC;
     opPUSH_RETADDR; opAPPLY; opAPPTERM1; opAPPTERM2; opAPPTERM3;
     opRETURN; opGRAB;
     opOFFSETCLOSURE; opPUSHOFFSETCLOSURE;
-    opGETGLOBAL; opPUSHGETGLOBAL; opSETGLOBAL;
+    opGETGLOBAL; opPUSHGETGLOBAL; opPUSHGETGLOBALFIELDPACKED; opSETGLOBAL;
+    opGETFIELDPUSHACCPACKED; opACCGETFIELDPACKED;
+    opPUSHACCGETFIELDPACKED; opPUSHENVACCAPPLY; opPUSHENVACCAPPTERM;
     opATOM; opPUSHATOM;
     opMAKEBLOCK1; opMAKEBLOCK2; opMAKEBLOCK3; opMAKEFLOATBLOCK;
     opGETFIELD; opGETFLOATFIELD; opSETFIELD; opSETFLOATFIELD;
@@ -44,6 +46,12 @@ let extra_words =
     opCONSTINT; opPUSHCONSTINT;
     opOFFSETINT; opOFFSETREF;
     opRESUMETERM; opREPERFORMTERM;
+    opGETFIELDPUSHACC0; opGETFIELDPUSHACC1;
+    opGETFIELDPUSHACC2; opGETFIELDPUSHACC3;
+    opACCGETFIELD0; opACCGETFIELD1; opACCGETFIELD2; opACCGETFIELD3;
+    opPUSHACCGETFIELD0; opPUSHACCGETFIELD1;
+    opPUSHACCGETFIELD2; opPUSHACCGETFIELD3;
+    opCLOSURE0; opCLOSURE1;
   ];
   List.iter (fun op -> t.(op) <- 2) [
     opAPPTERM; opCLOSURE; opMAKEBLOCK;
@@ -52,6 +60,7 @@ let extra_words =
     opBEQ; opBNEQ; opBLTINT; opBLEINT; opBGTINT; opBGEINT;
     opBULTINT; opBUGEINT;
     opGETPUBMET;
+    opGETFIELDPUSHACC; opACCGETFIELD; opPUSHACCGETFIELD;
   ];
   t
 

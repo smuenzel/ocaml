@@ -27,8 +27,8 @@ let primitives = ref String.Set.empty
 
 let scan_reloc (rel, _) = match rel with
     Reloc_primitive s -> primitives := String.Set.add s !primitives
-  | Reloc_literal _ | Reloc_getcompunit _ | Reloc_setcompunit _
-  | Reloc_getpredef _ -> ()
+  | Reloc_literal _ | Reloc_getcompunit _ | Reloc_getcompunit_field _
+  | Reloc_setcompunit _ | Reloc_getpredef _ | Reloc_getpredef_field _ -> ()
 
 let scan_prim s =
   primitives := String.Set.add s !primitives

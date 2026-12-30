@@ -419,6 +419,10 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       *--sp = accu; accu = sp[6]; Next;
     Instruct(PUSHACC7):
       *--sp = accu; accu = sp[7]; Next;
+    Instruct(PUSHACC8):
+      *--sp = accu; accu = sp[8]; Next;
+    Instruct(PUSHACC9):
+      *--sp = accu; accu = sp[9]; Next;
 
     Instruct(PUSHACC):
       *--sp = accu;
@@ -429,6 +433,9 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
 
     Instruct(POP):
       sp += *pc++;
+      Next;
+    Instruct(POP1):
+      sp += 1;
       Next;
     Instruct(ASSIGN):
       sp[*pc++] = accu;
@@ -461,6 +468,73 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
     Instruct(ENVACC):
       accu = Field(env, *pc++);
       Next;
+
+    Instruct(PUSHENVACCAPPLY): {
+      uint32_t packed = (uint32_t) *pc++;
+      int env_index = (int) (packed >> 16);
+      int nargs = (int) (packed & 0xFFFF);
+      *--sp = accu;
+      accu = Field(env, env_index);
+      if (nargs == 1) {
+        value arg1 = sp[0];
+        sp -= 3;
+        sp[0] = arg1;
+        sp[1] = (value)pc;
+        sp[2] = env;
+        sp[3] = Val_long(extra_args);
+        pc = Code_val(accu);
+        env = accu;
+        extra_args = 0;
+      } else if (nargs == 2) {
+        value arg1 = sp[0];
+        value arg2 = sp[1];
+        sp -= 3;
+        sp[0] = arg1;
+        sp[1] = arg2;
+        sp[2] = (value)pc;
+        sp[3] = env;
+        sp[4] = Val_long(extra_args);
+        pc = Code_val(accu);
+        env = accu;
+        extra_args = 1;
+      } else if (nargs == 3) {
+        value arg1 = sp[0];
+        value arg2 = sp[1];
+        value arg3 = sp[2];
+        sp -= 3;
+        sp[0] = arg1;
+        sp[1] = arg2;
+        sp[2] = arg3;
+        sp[3] = (value)pc;
+        sp[4] = env;
+        sp[5] = Val_long(extra_args);
+        pc = Code_val(accu);
+        env = accu;
+        extra_args = 2;
+      } else {
+        extra_args = nargs - 1;
+        pc = Code_val(accu);
+        env = accu;
+      }
+      goto check_stacks;
+    }
+
+    Instruct(PUSHENVACCAPPTERM): {
+      uint32_t packed = (uint32_t) *pc++;
+      int env_index = (int) (packed >> 20);
+      int nargs = (int) ((packed >> 10) & 0x3FF);
+      int slotsize = (int) (packed & 0x3FF);
+      value *newsp;
+      *--sp = accu;
+      accu = Field(env, env_index);
+      newsp = sp + slotsize - nargs;
+      for (int i = nargs - 1; i >= 0; i--) newsp[i] = sp[i];
+      sp = newsp;
+      pc = Code_val(accu);
+      env = accu;
+      extra_args += nargs - 1;
+      goto check_stacks;
+    }
 
 /* Function application */
 
@@ -570,6 +644,13 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
 
     Instruct(RETURN): {
       sp += *pc++;
+      goto return_after_stack_adjust;
+    }
+
+    Instruct(RETURN1):
+      sp += 1;
+
+    return_after_stack_adjust:
       if (extra_args > 0) {
         extra_args--;
         pc = Code_val(accu);
@@ -578,7 +659,6 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       } else {
         goto do_return;
       }
-    }
 
     do_return:
       if (sp == Stack_high(domain_state->current_stack)) {
@@ -637,6 +717,23 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       }
     }
 
+    Instruct(GRAB1): {
+      if (extra_args >= 1) {
+        extra_args -= 1;
+        Next;
+      } else {
+        mlsize_t num_args;
+        num_args = 1 + extra_args; /* arg1 + extra args */
+        Alloc_small(accu, num_args + 3, Closure_tag, Enter_gc);
+        Field(accu, 2) = env;
+        for (mlsize_t i = 0; i < num_args; i++) Field(accu, i + 3) = sp[i];
+        Code_val(accu) = pc - 2; /* Point to the preceding RESTART instr. */
+        Closinfo_val(accu) = Make_closinfo(0, 2);
+        sp += num_args;
+        goto do_return;
+      }
+    }
+
     Instruct(CLOSURE): {
       int nvars = *pc++;
       if (nvars > 0) *--sp = accu;
@@ -658,6 +755,25 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       Closinfo_val(accu) = Make_closinfo(0, 2);
       pc++;
       sp += nvars;
+      Next;
+    }
+
+    Instruct(CLOSURE0): {
+      Alloc_small(accu, 2, Closure_tag, Enter_gc);
+      Code_val(accu) = pc + *pc;
+      Closinfo_val(accu) = Make_closinfo(0, 2);
+      pc++;
+      Next;
+    }
+
+    Instruct(CLOSURE1): {
+      *--sp = accu;
+      Alloc_small(accu, 3, Closure_tag, Enter_gc);
+      Field(accu, 2) = sp[0];
+      Code_val(accu) = pc + *pc;
+      Closinfo_val(accu) = Make_closinfo(0, 2);
+      pc++;
+      sp += 1;
       Next;
     }
 
@@ -738,6 +854,14 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       Next;
     }
 
+    Instruct(PUSHGETGLOBALFIELDPACKED): {
+      uint32_t packed = (uint32_t) *pc++;
+      *--sp = accu;
+      accu = Field(caml_global_data, (mlsize_t)(packed & 0xFFFFFFu));
+      accu = Field(accu, (mlsize_t)(packed >> 24));
+      Next;
+    }
+
     Instruct(SETGLOBAL):  {
       caml_modify(&Field(caml_global_data, *pc), accu);
       accu = Val_unit;
@@ -784,10 +908,26 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       accu = block;
       Next;
     }
+    Instruct(MAKEBLOCK1TAG0): {
+      value block;
+      Alloc_small(block, 1, 0, Enter_gc);
+      Field(block, 0) = accu;
+      accu = block;
+      Next;
+    }
     Instruct(MAKEBLOCK2): {
       tag_t tag = *pc++;
       value block;
       Alloc_small(block, 2, tag, Enter_gc);
+      Field(block, 0) = accu;
+      Field(block, 1) = sp[0];
+      sp += 1;
+      accu = block;
+      Next;
+    }
+    Instruct(MAKEBLOCK2TAG0): {
+      value block;
+      Alloc_small(block, 2, 0, Enter_gc);
       Field(block, 0) = accu;
       Field(block, 1) = sp[0];
       sp += 1;
@@ -834,6 +974,86 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       accu = Field(accu, 3); Next;
     Instruct(GETFIELD):
       accu = Field(accu, *pc); pc++; Next;
+
+/* Fused field/stack access patterns */
+
+#define Getfieldpushacc(name, field) \
+    Instruct(name): \
+      accu = Field(accu, field); \
+      *--sp = accu; \
+      accu = sp[*pc++]; \
+      Next;
+
+    Getfieldpushacc(GETFIELDPUSHACC0, 0)
+    Getfieldpushacc(GETFIELDPUSHACC1, 1)
+    Getfieldpushacc(GETFIELDPUSHACC2, 2)
+    Getfieldpushacc(GETFIELDPUSHACC3, 3)
+
+    Instruct(GETFIELDPUSHACC): {
+      intnat field = *pc++;
+      intnat stack = *pc++;
+      accu = Field(accu, field);
+      *--sp = accu;
+      accu = sp[stack];
+      Next;
+    }
+
+    Instruct(GETFIELDPUSHACCPACKED): {
+      uint32_t packed = (uint32_t) *pc++;
+      accu = Field(accu, (mlsize_t)(packed >> 8));
+      *--sp = accu;
+      accu = sp[packed & 0xFF];
+      Next;
+    }
+
+#define Accgetfield(name, field) \
+    Instruct(name): \
+      accu = Field(sp[*pc++], field); \
+      Next;
+
+    Accgetfield(ACCGETFIELD0, 0)
+    Accgetfield(ACCGETFIELD1, 1)
+    Accgetfield(ACCGETFIELD2, 2)
+    Accgetfield(ACCGETFIELD3, 3)
+
+    Instruct(ACCGETFIELD): {
+      intnat field = *pc++;
+      intnat stack = *pc++;
+      accu = Field(sp[stack], field);
+      Next;
+    }
+
+    Instruct(ACCGETFIELDPACKED): {
+      uint32_t packed = (uint32_t) *pc++;
+      accu = Field(sp[packed & 0xFF], (mlsize_t)(packed >> 8));
+      Next;
+    }
+
+#define Pushaccgetfield(name, field) \
+    Instruct(name): \
+      *--sp = accu; \
+      accu = Field(sp[*pc++], field); \
+      Next;
+
+    Pushaccgetfield(PUSHACCGETFIELD0, 0)
+    Pushaccgetfield(PUSHACCGETFIELD1, 1)
+    Pushaccgetfield(PUSHACCGETFIELD2, 2)
+    Pushaccgetfield(PUSHACCGETFIELD3, 3)
+
+    Instruct(PUSHACCGETFIELD): {
+      intnat field = *pc++;
+      intnat stack = *pc++;
+      *--sp = accu;
+      accu = Field(sp[stack], field);
+      Next;
+    }
+
+    Instruct(PUSHACCGETFIELDPACKED): {
+      uint32_t packed = (uint32_t) *pc++;
+      *--sp = accu;
+      accu = Field(sp[packed & 0xFF], (mlsize_t)(packed >> 8));
+      Next;
+    }
     Instruct(GETFLOATFIELD): {
       double d = Double_flat_field(accu, *pc++);
       Alloc_small(accu, Double_wosize, Double_tag, Enter_gc);

@@ -1,64 +1,64 @@
-       0  BRANCH 54
+       0  BRANCH 44
        2  ACC0
        3  VECTLENGTH (generic)
-       4  RETURN 1
-       6  ACC0
-       7  VECTLENGTH (addr)
-       8  RETURN 1
-      10  ACC0
-      11  VECTLENGTH (float)
-      12  RETURN 1
-      14  ACC0
-      15  VECTLENGTH (int)
-      16  RETURN 1
-      18  RESTART
-      19  GRAB 1
-      21  ACC1
-      22  PUSHACC1
-      23  MAKEFLOATBLOCK 2
-      25  RETURN 2
-      27  RESTART
-      28  GRAB 1
-      30  ACC1
-      31  PUSHACC1
-      32  MAKEFLOATBLOCK 2 (immutable)
-      34  RETURN 2
-      36  RESTART
-      37  GRAB 1
+       4  RETURN1
+       5  ACC0
+       6  VECTLENGTH (addr)
+       7  RETURN1
+       8  ACC0
+       9  VECTLENGTH (float)
+      10  RETURN1
+      11  ACC0
+      12  VECTLENGTH (int)
+      13  RETURN1
+      14  RESTART
+      15  GRAB1
+      16  ACC1
+      17  PUSHACC1
+      18  MAKEFLOATBLOCK 2
+      20  RETURN 2
+      22  RESTART
+      23  GRAB1
+      24  ACC1
+      25  PUSHACC1
+      26  MAKEFLOATBLOCK 2 (immutable)
+      28  RETURN 2
+      30  RESTART
+      31  GRAB1
+      32  ACC1
+      33  PUSHACC1
+      34  MAKEBLOCK2TAG0
+      35  RETURN 2
+      37  RESTART
+      38  GRAB1
       39  ACC1
       40  PUSHACC1
-      41  MAKEBLOCK2 0
-      43  RETURN 2
-      45  RESTART
-      46  GRAB 1
-      48  ACC1
-      49  PUSHACC1
-      50  MAKEBLOCK2 0 (immutable)
-      52  RETURN 2
-      54  CLOSURE 0, 46 (int -> value -> value)
-      57  PUSH
-      58  CLOSURE 0, 37 (int -> value -> value)
+      41  MAKEBLOCK2TAG0 (immutable)
+      42  RETURN 2
+      44  CLOSURE0 38 (int -> value -> value)
+      46  PUSH
+      47  CLOSURE0 31 (int -> value -> value)
+      49  PUSH
+      50  CLOSURE0 23 (float -> float -> value)
+      52  PUSH
+      53  CLOSURE0 15 (float -> float -> value)
+      55  PUSH
+      56  CLOSURE0 11 (value -> int)
+      58  PUSH
+      59  CLOSURE0 8 (value -> int)
       61  PUSH
-      62  CLOSURE 0, 28 (float -> float -> value)
-      65  PUSH
-      66  CLOSURE 0, 19 (float -> float -> value)
-      69  PUSH
-      70  CLOSURE 0, 14 (value -> int)
-      73  PUSH
-      74  CLOSURE 0, 10 (value -> int)
-      77  PUSH
-      78  CLOSURE 0, 6 (value -> int)
-      81  PUSH
-      82  CLOSURE 0, 2 (value -> int)
-      85  PUSHACC0
-      86  PUSHACC2
-      87  PUSHACC4
-      88  PUSHACC6
-      89  PUSHACC 8
-      91  PUSHACC 10
-      93  PUSHACC 12
-      95  PUSHACC 14
-      97  MAKEBLOCK 8, 0 (immutable)
-     100  POP 8
-     102  SETGLOBAL compilation unit `Block_hints'
-     104  STOP
+      62  CLOSURE0 5 (value -> int)
+      64  PUSH
+      65  CLOSURE0 2 (value -> int)
+      67  PUSHACC0
+      68  PUSHACC2
+      69  PUSHACC4
+      70  PUSHACC6
+      71  PUSHACC8
+      72  PUSHACC 10
+      74  PUSHACC 12
+      76  PUSHACC 14
+      78  MAKEBLOCK 8, 0 (immutable)
+      81  POP 8
+      83  SETGLOBAL compilation unit `Block_hints'
+      85  STOP

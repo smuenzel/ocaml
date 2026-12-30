@@ -1,115 +1,115 @@
-       0  BRANCH 110
+       0  BRANCH 99
        2  ACC0
        3  C_CALL1 caml_ml_string_length
-       5  RETURN 1
-       7  ACC0
-       8  C_CALL1 caml_int64_bits_of_float (caml_int64_bits_of_float_unboxed: value -> int64)
-      10  RETURN 1
-      12  ACC0
-      13  C_CALL1 caml_sqrt_float (sqrt: float -> float)
-      15  RETURN 1
-      17  RESTART
-      18  GRAB 1
-      20  ACC1
-      21  PUSHACC1
-      22  C_CALL2 caml_nativeint_compare
-      24  RETURN 2
-      26  RESTART
-      27  GRAB 1
-      29  ACC1
-      30  PUSHACC1
-      31  C_CALL2 caml_equal (int64)
-      33  RETURN 2
-      35  RESTART
-      36  GRAB 1
-      38  ACC1
-      39  PUSHACC1
-      40  C_CALL2 caml_lessthan (int32)
-      42  RETURN 2
-      44  RESTART
-      45  GRAB 1
-      47  ACC1
-      48  PUSHACC1
-      49  C_CALL2 caml_ba_get_1 (generic)
-      51  RETURN 2
-      53  RESTART
-      54  GRAB 3
-      56  ACC3
-      57  PUSHACC3
-      58  PUSHACC3
-      59  PUSHACC3
-      60  C_CALL4 caml_ba_set_2 (unsafe camlint Fortran)
-      62  RETURN 4
-      64  RESTART
-      65  GRAB 1
+       5  RETURN1
+       6  ACC0
+       7  C_CALL1 caml_int64_bits_of_float (caml_int64_bits_of_float_unboxed: value -> int64)
+       9  RETURN1
+      10  ACC0
+      11  C_CALL1 caml_sqrt_float (sqrt: float -> float)
+      13  RETURN1
+      14  RESTART
+      15  GRAB1
+      16  ACC1
+      17  PUSHACC1
+      18  C_CALL2 caml_nativeint_compare
+      20  RETURN 2
+      22  RESTART
+      23  GRAB1
+      24  ACC1
+      25  PUSHACC1
+      26  C_CALL2 caml_equal (int64)
+      28  RETURN 2
+      30  RESTART
+      31  GRAB1
+      32  ACC1
+      33  PUSHACC1
+      34  C_CALL2 caml_lessthan (int32)
+      36  RETURN 2
+      38  RESTART
+      39  GRAB1
+      40  ACC1
+      41  PUSHACC1
+      42  C_CALL2 caml_ba_get_1 (generic)
+      44  RETURN 2
+      46  RESTART
+      47  GRAB 3
+      49  ACC3
+      50  PUSHACC3
+      51  PUSHACC3
+      52  PUSHACC3
+      53  C_CALL4 caml_ba_set_2 (unsafe camlint Fortran)
+      55  RETURN 4
+      57  RESTART
+      58  GRAB1
+      59  ACC1
+      60  PUSHACC1
+      61  C_CALL2 caml_ba_get_1 (float64 C)
+      63  RETURN 2
+      65  RESTART
+      66  GRAB1
       67  ACC1
       68  PUSHACC1
-      69  C_CALL2 caml_ba_get_1 (float64 C)
+      69  C_CALL2 caml_ba_uint8_get64 (unsafe)
       71  RETURN 2
       73  RESTART
-      74  GRAB 1
-      76  ACC1
-      77  PUSHACC1
-      78  C_CALL2 caml_ba_uint8_get64 (unsafe)
-      80  RETURN 2
-      82  RESTART
-      83  GRAB 2
-      85  ACC2
-      86  PUSHACC2
-      87  PUSHACC2
-      88  C_CALL3 caml_bytes_set32 (unsafe)
-      90  RETURN 3
-      92  RESTART
-      93  GRAB 1
-      95  ACC1
-      96  PUSHACC1
-      97  C_CALL2 caml_string_get16 (unsafe)
-      99  RETURN 2
-     101  RESTART
-     102  GRAB 1
-     104  ACC1
-     105  PUSHACC1
-     106  C_CALL2 caml_string_get16
-     108  RETURN 2
-     110  CLOSURE 0, 102 (value -> int -> int)
+      74  GRAB 2
+      76  ACC2
+      77  PUSHACC2
+      78  PUSHACC2
+      79  C_CALL3 caml_bytes_set32 (unsafe)
+      81  RETURN 3
+      83  RESTART
+      84  GRAB1
+      85  ACC1
+      86  PUSHACC1
+      87  C_CALL2 caml_string_get16 (unsafe)
+      89  RETURN 2
+      91  RESTART
+      92  GRAB1
+      93  ACC1
+      94  PUSHACC1
+      95  C_CALL2 caml_string_get16
+      97  RETURN 2
+      99  CLOSURE0 92 (value -> int -> int)
+     101  PUSH
+     102  CLOSURE0 84 (value -> int -> int)
+     104  PUSH
+     105  CLOSURE0 74 (value -> int -> int32 -> int)
+     107  PUSH
+     108  CLOSURE0 66 (value -> int -> int64)
+     110  PUSH
+     111  CLOSURE0 58 (value -> int -> float)
      113  PUSH
-     114  CLOSURE 0, 93 (value -> int -> int)
-     117  PUSH
-     118  CLOSURE 0, 83 (value -> int -> int32 -> int)
-     121  PUSH
-     122  CLOSURE 0, 74 (value -> int -> int64)
+     114  CLOSURE0 47 (value -> int -> int -> int -> int)
+     116  PUSH
+     117  CLOSURE0 39 (value -> int -> value)
+     119  PUSH
+     120  CLOSURE0 31 (int32 -> int32 -> int)
+     122  PUSH
+     123  CLOSURE0 23 (int64 -> int64 -> int)
      125  PUSH
-     126  CLOSURE 0, 65 (value -> int -> float)
-     129  PUSH
-     130  CLOSURE 0, 54 (value -> int -> int -> int -> int)
-     133  PUSH
-     134  CLOSURE 0, 45 (value -> int -> value)
-     137  PUSH
-     138  CLOSURE 0, 36 (int32 -> int32 -> int)
-     141  PUSH
-     142  CLOSURE 0, 27 (int64 -> int64 -> int)
-     145  PUSH
-     146  CLOSURE 0, 18 (nativeint -> nativeint -> int)
-     149  PUSH
-     150  CLOSURE 0, 12 (float -> float)
-     153  PUSH
-     154  CLOSURE 0, 7 (float -> int64)
-     157  PUSH
-     158  CLOSURE 0, 2 (value -> int)
-     161  PUSHACC0
-     162  PUSHACC2
-     163  PUSHACC4
-     164  PUSHACC6
-     165  PUSHACC 8
-     167  PUSHACC 10
-     169  PUSHACC 12
-     171  PUSHACC 14
-     173  PUSHACC 16
-     175  PUSHACC 18
-     177  PUSHACC 20
-     179  PUSHACC 22
-     181  PUSHACC 24
-     183  MAKEBLOCK 13, 0 (immutable)
-     186  POP 13
-     188  SETGLOBAL compilation unit `Ccall_hints'
-     190  STOP
+     126  CLOSURE0 15 (nativeint -> nativeint -> int)
+     128  PUSH
+     129  CLOSURE0 10 (float -> float)
+     131  PUSH
+     132  CLOSURE0 6 (float -> int64)
+     134  PUSH
+     135  CLOSURE0 2 (value -> int)
+     137  PUSHACC0
+     138  PUSHACC2
+     139  PUSHACC4
+     140  PUSHACC6
+     141  PUSHACC8
+     142  PUSHACC 10
+     144  PUSHACC 12
+     146  PUSHACC 14
+     148  PUSHACC 16
+     150  PUSHACC 18
+     152  PUSHACC 20
+     154  PUSHACC 22
+     156  PUSHACC 24
+     158  MAKEBLOCK 13, 0 (immutable)
+     161  POP 13
+     163  SETGLOBAL compilation unit `Ccall_hints'
+     165  STOP

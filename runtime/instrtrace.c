@@ -78,6 +78,10 @@ void caml_disasm_instr(code_t pc)
   case PUSHENVACC: case ENVACC: case PUSH_RETADDR: case APPLY:
   case APPTERM1: case APPTERM2: case APPTERM3: case RETURN:
   case GRAB: case PUSHGETGLOBAL: case GETGLOBAL: case SETGLOBAL:
+  case PUSHGETGLOBALFIELDPACKED:
+  case GETFIELDPUSHACCPACKED: case ACCGETFIELDPACKED:
+  case PUSHACCGETFIELDPACKED: case PUSHENVACCAPPLY:
+  case PUSHENVACCAPPTERM:
   case PUSHATOM: case ATOM: case MAKEBLOCK1: case MAKEBLOCK2:
   case MAKEBLOCK3: case MAKEFLOATBLOCK:
   case GETFIELD: case SETFIELD: case GETFLOATFIELD: case SETFLOATFIELD:
@@ -85,12 +89,20 @@ void caml_disasm_instr(code_t pc)
   case CONSTINT: case PUSHCONSTINT: case OFFSETINT: case OFFSETREF:
   case OFFSETCLOSURE: case PUSHOFFSETCLOSURE:
   case RESUMETERM: case REPERFORMTERM:
+  case GETFIELDPUSHACC0: case GETFIELDPUSHACC1:
+  case GETFIELDPUSHACC2: case GETFIELDPUSHACC3:
+  case ACCGETFIELD0: case ACCGETFIELD1:
+  case ACCGETFIELD2: case ACCGETFIELD3:
+  case PUSHACCGETFIELD0: case PUSHACCGETFIELD1:
+  case PUSHACCGETFIELD2: case PUSHACCGETFIELD3:
+  case CLOSURE0: case CLOSURE1:
     snprintf(buf, sizeof(buf), "%s %d\n", opbuf, pc[0]); break;
     /* Instructions with two operands */
   case APPTERM: case CLOSURE: case CLOSUREREC: case PUSHGETGLOBALFIELD:
   case GETGLOBALFIELD: case MAKEBLOCK:
   case BEQ: case BNEQ: case BLTINT: case BLEINT: case BGTINT: case BGEINT:
   case BULTINT: case BUGEINT:
+  case GETFIELDPUSHACC: case ACCGETFIELD: case PUSHACCGETFIELD:
     snprintf(buf, sizeof(buf), "%s %d, %d\n", opbuf, pc[0], pc[1]); break;
     /* Instructions with a C primitive as operand */
   case C_CALLN:

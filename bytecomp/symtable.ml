@@ -288,6 +288,16 @@ let patch_int buff pos n =
   set buff (pos + 2) (Char.unsafe_chr (n asr 16));
   set buff (pos + 3) (Char.unsafe_chr (n asr 24))
 
+(* Relocate a packed global-field operand.  The global slot occupies the
+   low 24 bits and the field index, written by the emitter, the high byte. *)
+
+let patch_packed_int buff pos n =
+  if n lsr 24 <> 0 then invalid_arg "Symtable.patch_object";
+  let open Bigarray.Array1 in
+  set buff pos (Char.unsafe_chr n);
+  set buff (pos + 1) (Char.unsafe_chr (n asr 8));
+  set buff (pos + 2) (Char.unsafe_chr (n asr 16))
+
 let patch_object buff patchlist =
   List.iter
     (function
@@ -303,7 +313,13 @@ let patch_object buff patchlist =
           let global = Global.Glob_compunit cu in
           patch_int buff pos (slot_for_setglobal global)
       | (Reloc_primitive name, pos) ->
-          patch_int buff pos (of_prim name))
+          patch_int buff pos (of_prim name)
+      | (Reloc_getcompunit_field cu, pos) ->
+          let global = Global.Glob_compunit cu in
+          patch_packed_int buff pos (slot_for_getglobal global)
+      | (Reloc_getpredef_field pd, pos) ->
+          let global = Global.Glob_predef pd in
+          patch_packed_int buff pos (slot_for_getglobal global))
     patchlist
 
 (* Build the initial table of globals *)
@@ -372,17 +388,19 @@ let initialized_compunits patchlist =
   List.fold_left (fun compunits rel ->
       match fst rel with
       | Reloc_setcompunit compunit -> compunit :: compunits
-      | Reloc_literal _ | Reloc_getcompunit _ | Reloc_getpredef _
-      | Reloc_primitive _ -> compunits)
+      | Reloc_literal _ | Reloc_getcompunit _ | Reloc_getcompunit_field _
+      | Reloc_getpredef _ | Reloc_getpredef_field _ | Reloc_primitive _ ->
+          compunits)
     []
     patchlist
 
 let required_compunits patchlist =
   List.fold_left (fun compunits rel ->
       match fst rel with
-      | Reloc_getcompunit compunit -> compunit :: compunits
-      | Reloc_literal _ | Reloc_getpredef _ | Reloc_setcompunit _
-      | Reloc_primitive _ -> compunits)
+      | Reloc_getcompunit compunit | Reloc_getcompunit_field compunit ->
+          compunit :: compunits
+      | Reloc_literal _ | Reloc_getpredef _ | Reloc_getpredef_field _
+      | Reloc_setcompunit _ | Reloc_primitive _ -> compunits)
     []
     patchlist
 
@@ -391,13 +409,13 @@ let check_global_initialized patchlist =
   let initialized_compunits = initialized_compunits patchlist in
   (* Then check that all referenced, not defined comp units have a value *)
   let check_reference (rel, _) = match rel with
-      Reloc_getcompunit compunit ->
+      Reloc_getcompunit compunit | Reloc_getcompunit_field compunit ->
         let global = Global.Glob_compunit compunit in
         if not (List.mem compunit initialized_compunits)
         && Obj.is_int (get_global_value global)
         then raise (Error(Uninitialized_global global))
-    | Reloc_literal _ | Reloc_getpredef _ | Reloc_setcompunit _
-    | Reloc_primitive _ -> () in
+    | Reloc_literal _ | Reloc_getpredef _ | Reloc_getpredef_field _
+    | Reloc_setcompunit _ | Reloc_primitive _ -> () in
   List.iter check_reference patchlist
 
 (* Save and restore the current state *)

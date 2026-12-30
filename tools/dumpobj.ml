@@ -161,6 +161,10 @@ let print_getglobal_name ic =
           print_unexpected_reloc "Reloc_setcompunit" cu_name
         | Reloc_primitive prim ->
           print_unexpected_reloc "Reloc_primitive" prim
+        | Reloc_getcompunit_field (Compunit cu_name) ->
+          print_unexpected_reloc "Reloc_getcompunit_field" cu_name
+        | Reloc_getpredef_field (Predef_exn predef_exn) ->
+          print_unexpected_reloc "Reloc_getpredef_field" predef_exn
     with Not_found ->
       print_string "<no reloc>"
     end;
@@ -177,6 +181,45 @@ let print_getglobal_name ic =
          | Constant obj -> print_obj obj
   end
 
+let print_packed_getglobal_name ic =
+  if !objfile then begin
+    begin try
+      match find_reloc ic with
+        | Reloc_getcompunit_field (Compunit cu_name) -> print_string cu_name
+        | Reloc_getpredef_field (Predef_exn predef_exn) ->
+          print_string predef_exn
+        | Reloc_getcompunit (Compunit cu_name) ->
+          print_unexpected_reloc "Reloc_getcompunit" cu_name
+        | Reloc_getpredef (Predef_exn predef_exn) ->
+          print_unexpected_reloc "Reloc_getpredef" predef_exn
+        | Reloc_literal sc ->
+          print_unexpected_reloc_literal sc
+        | Reloc_setcompunit (Compunit cu_name) ->
+          print_unexpected_reloc "Reloc_setcompunit" cu_name
+        | Reloc_primitive prim ->
+          print_unexpected_reloc "Reloc_primitive" prim
+    with Not_found ->
+      print_string "<no reloc>"
+    end;
+    let packed = inputu ic in
+    print_string ", ";
+    print_int (packed lsr 24)
+  end
+  else begin
+    let packed = inputu ic in
+    let n = packed land 0xFFFFFF in
+    if n >= Array.length !globals || n < 0
+    then print_string "<global table overflow>"
+    else begin match !globals.(n) with
+         | Glob glob ->
+             let desc = Format_doc.compat Symtable.Global.description in
+             print_string (Format.asprintf "%a" desc glob)
+         | Constant obj -> print_obj obj
+    end;
+    print_string ", ";
+    print_int (packed lsr 24)
+  end
+
 let print_setglobal_name ic =
   if !objfile then begin
     begin try
@@ -188,6 +231,10 @@ let print_setglobal_name ic =
         print_unexpected_reloc "Reloc_getcompunit" cu_name
       | Reloc_getpredef (Predef_exn predef_exn) ->
         print_unexpected_reloc "Reloc_getpredef" predef_exn
+      | Reloc_getcompunit_field (Compunit cu_name) ->
+        print_unexpected_reloc "Reloc_getcompunit_field" cu_name
+      | Reloc_getpredef_field (Predef_exn predef_exn) ->
+        print_unexpected_reloc "Reloc_getpredef_field" predef_exn
       | Reloc_primitive prim ->
         print_unexpected_reloc "Reloc_primitive" prim
     with Not_found ->
@@ -219,6 +266,10 @@ let print_primitive ic =
         print_unexpected_reloc "Reloc_setcompunit" cu_name
       | Reloc_getpredef (Predef_exn predef_exn) ->
         print_unexpected_reloc "Reloc_getpredef" predef_exn
+      | Reloc_getcompunit_field (Compunit cu_name) ->
+          print_unexpected_reloc "Reloc_getcompunit_field" cu_name
+      | Reloc_getpredef_field (Predef_exn predef_exn) ->
+          print_unexpected_reloc "Reloc_getpredef_field" predef_exn
     with Not_found ->
       print_string "<no reloc>"
     end;
@@ -246,6 +297,10 @@ type shape =
   | Sint_Disp
   | Getglobal
   | Getglobal_Uint
+  | Getglobal_Packed
+  | FieldStack_Packed
+  | EnvCall_Packed
+  | EnvAppterm_Packed
   | Setglobal
   | Primitive
   | Uint_Primitive
@@ -311,6 +366,12 @@ let op_shapes = [
   opPUSHGETGLOBAL, Getglobal;
   opGETGLOBALFIELD, Getglobal_Uint;
   opPUSHGETGLOBALFIELD, Getglobal_Uint;
+  opPUSHGETGLOBALFIELDPACKED, Getglobal_Packed;
+  opGETFIELDPUSHACCPACKED, FieldStack_Packed;
+  opACCGETFIELDPACKED, FieldStack_Packed;
+  opPUSHACCGETFIELDPACKED, FieldStack_Packed;
+  opPUSHENVACCAPPLY, EnvCall_Packed;
+  opPUSHENVACCAPPTERM, EnvAppterm_Packed;
   opSETGLOBAL, Setglobal;
   opATOM0, Nothing;
   opATOM, Uint;
@@ -407,6 +468,35 @@ let op_shapes = [
   opBREAK, Nothing;
   opRERAISE, Nothing;
   opRAISE_NOTRACE, Nothing;
+  opGETFIELDPUSHACC0, Uint;
+  opGETFIELDPUSHACC1, Uint;
+  opGETFIELDPUSHACC2, Uint;
+  opGETFIELDPUSHACC3, Uint;
+  opGETFIELDPUSHACC, Uint_Uint;
+  opACCGETFIELD0, Uint;
+  opACCGETFIELD1, Uint;
+  opACCGETFIELD2, Uint;
+  opACCGETFIELD3, Uint;
+  opACCGETFIELD, Uint_Uint;
+  opPUSHACCGETFIELD0, Uint;
+  opPUSHACCGETFIELD1, Uint;
+  opPUSHACCGETFIELD2, Uint;
+  opPUSHACCGETFIELD3, Uint;
+  opPUSHACCGETFIELD, Uint_Uint;
+  opGETFIELDPUSHACCPACKED, Uint;
+  opACCGETFIELDPACKED, Uint;
+  opPUSHACCGETFIELDPACKED, Uint;
+  opPUSHENVACCAPPLY, Uint;
+  opPUSHENVACCAPPTERM, Uint;
+  opPOP1, Nothing;
+  opRETURN1, Nothing;
+  opGRAB1, Nothing;
+  opCLOSURE0, Disp;
+  opCLOSURE1, Disp;
+  opPUSHACC8, Nothing;
+  opPUSHACC9, Nothing;
+  opMAKEBLOCK1TAG0, Nothing;
+  opMAKEBLOCK2TAG0, Nothing;
 ]
 
 let print_event ev =
@@ -543,6 +633,20 @@ let print_instr ic =
     | Getglobal -> print_getglobal_name ic
     | Getglobal_Uint
        -> print_getglobal_name ic; print_string ", "; print_int (inputu ic)
+    | Getglobal_Packed -> print_packed_getglobal_name ic
+    | FieldStack_Packed ->
+       let packed = inputu ic in
+       print_int (packed lsr 8); print_string ", ";
+       print_int (packed land 0xFF)
+    | EnvCall_Packed ->
+       let packed = inputu ic in
+       print_int (packed lsr 16); print_string ", ";
+       print_int (packed land 0xFFFF)
+    | EnvAppterm_Packed ->
+       let packed = inputu ic in
+       print_int (packed lsr 20); print_string ", ";
+       print_int ((packed lsr 10) land 0x3FF); print_string ", ";
+       print_int (packed land 0x3FF)
     | Setglobal -> print_setglobal_name ic
     | Primitive -> print_primitive ic
     | Uint_Primitive
@@ -598,6 +702,10 @@ let print_reloc (info, pos) =
     printf "provide        %s\n" cu_name
   | Reloc_primitive s ->
     printf "prim           %s\n" s
+  | Reloc_getcompunit_field (Compunit cu_name) ->
+    printf "require        %s\n" cu_name
+  | Reloc_getpredef_field (Predef_exn predef_exn) ->
+    printf "require predef %s\n" predef_exn
 
 (* Print a .cmo file *)
 

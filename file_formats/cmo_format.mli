@@ -34,6 +34,10 @@ type reloc_info =
   | Reloc_getpredef of predef (* reference to a predef *)
   | Reloc_setcompunit of compunit (* definition of a compunit *)
   | Reloc_primitive of string (* C primitive number *)
+  | Reloc_getcompunit_field of compunit
+      (* reference to a field of a compunit for PUSHGETGLOBALFIELDPACKED *)
+  | Reloc_getpredef_field of predef
+      (* reference to a field of a predef for PUSHGETGLOBALFIELDPACKED *)
 
 (* Descriptor for compilation units *)
 
