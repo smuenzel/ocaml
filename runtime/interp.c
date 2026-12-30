@@ -469,6 +469,73 @@ value caml_bytecode_interpreter(code_t prog, asize_t prog_size,
       accu = Field(env, *pc++);
       Next;
 
+    Instruct(PUSHENVACCAPPLY): {
+      uint32_t packed = (uint32_t) *pc++;
+      int env_index = (int) (packed >> 16);
+      int nargs = (int) (packed & 0xFFFF);
+      *--sp = accu;
+      accu = Field(env, env_index);
+      if (nargs == 1) {
+        value arg1 = sp[0];
+        sp -= 3;
+        sp[0] = arg1;
+        sp[1] = (value)pc;
+        sp[2] = env;
+        sp[3] = Val_long(extra_args);
+        pc = Code_val(accu);
+        env = accu;
+        extra_args = 0;
+      } else if (nargs == 2) {
+        value arg1 = sp[0];
+        value arg2 = sp[1];
+        sp -= 3;
+        sp[0] = arg1;
+        sp[1] = arg2;
+        sp[2] = (value)pc;
+        sp[3] = env;
+        sp[4] = Val_long(extra_args);
+        pc = Code_val(accu);
+        env = accu;
+        extra_args = 1;
+      } else if (nargs == 3) {
+        value arg1 = sp[0];
+        value arg2 = sp[1];
+        value arg3 = sp[2];
+        sp -= 3;
+        sp[0] = arg1;
+        sp[1] = arg2;
+        sp[2] = arg3;
+        sp[3] = (value)pc;
+        sp[4] = env;
+        sp[5] = Val_long(extra_args);
+        pc = Code_val(accu);
+        env = accu;
+        extra_args = 2;
+      } else {
+        extra_args = nargs - 1;
+        pc = Code_val(accu);
+        env = accu;
+      }
+      goto check_stacks;
+    }
+
+    Instruct(PUSHENVACCAPPTERM): {
+      uint32_t packed = (uint32_t) *pc++;
+      int env_index = (int) (packed >> 20);
+      int nargs = (int) ((packed >> 10) & 0x3FF);
+      int slotsize = (int) (packed & 0x3FF);
+      value *newsp;
+      *--sp = accu;
+      accu = Field(env, env_index);
+      newsp = sp + slotsize - nargs;
+      for (int i = nargs - 1; i >= 0; i--) newsp[i] = sp[i];
+      sp = newsp;
+      pc = Code_val(accu);
+      env = accu;
+      extra_args += nargs - 1;
+      goto check_stacks;
+    }
+
 /* Function application */
 
     Instruct(PUSH_RETADDR): {

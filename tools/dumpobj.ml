@@ -299,6 +299,8 @@ type shape =
   | Getglobal_Uint
   | Getglobal_Packed
   | FieldStack_Packed
+  | EnvCall_Packed
+  | EnvAppterm_Packed
   | Setglobal
   | Primitive
   | Uint_Primitive
@@ -368,6 +370,8 @@ let op_shapes = [
   opGETFIELDPUSHACCPACKED, FieldStack_Packed;
   opACCGETFIELDPACKED, FieldStack_Packed;
   opPUSHACCGETFIELDPACKED, FieldStack_Packed;
+  opPUSHENVACCAPPLY, EnvCall_Packed;
+  opPUSHENVACCAPPTERM, EnvAppterm_Packed;
   opSETGLOBAL, Setglobal;
   opATOM0, Nothing;
   opATOM, Uint;
@@ -482,6 +486,8 @@ let op_shapes = [
   opGETFIELDPUSHACCPACKED, Uint;
   opACCGETFIELDPACKED, Uint;
   opPUSHACCGETFIELDPACKED, Uint;
+  opPUSHENVACCAPPLY, Uint;
+  opPUSHENVACCAPPTERM, Uint;
   opPOP1, Nothing;
   opRETURN1, Nothing;
   opGRAB1, Nothing;
@@ -632,6 +638,15 @@ let print_instr ic =
        let packed = inputu ic in
        print_int (packed lsr 8); print_string ", ";
        print_int (packed land 0xFF)
+    | EnvCall_Packed ->
+       let packed = inputu ic in
+       print_int (packed lsr 16); print_string ", ";
+       print_int (packed land 0xFFFF)
+    | EnvAppterm_Packed ->
+       let packed = inputu ic in
+       print_int (packed lsr 20); print_string ", ";
+       print_int ((packed lsr 10) land 0x3FF); print_string ", ";
+       print_int (packed land 0x3FF)
     | Setglobal -> print_setglobal_name ic
     | Primitive -> print_primitive ic
     | Uint_Primitive

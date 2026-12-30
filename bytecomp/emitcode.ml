@@ -484,6 +484,17 @@ let rec emit = function
   | Kpush :: Kacc n :: c ->
       emit_pushacc n;
       emit c
+  | Kpush :: Kenvacc n :: Kapply arity :: c
+      when n >= 0 && n <= 0xFFFF && arity >= 0 && arity <= 0xFFFF ->
+      out opPUSHENVACCAPPLY;
+      out_int ((n lsl 16) lor arity);
+      emit c
+  | Kpush :: Kenvacc n :: Kappterm (arity, size) :: c
+      when n >= 0 && n <= 0xFFF && arity >= 0 && arity <= 0x3FF
+        && size >= 0 && size <= 0x3FF ->
+      out opPUSHENVACCAPPTERM;
+      out_int ((n lsl 20) lor (arity lsl 10) lor size);
+      emit c
   | Kpush :: Kenvacc n :: c ->
       if n >= 1 && n <= 4
       then out(opPUSHENVACC1 + n - 1)
